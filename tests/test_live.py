@@ -101,3 +101,12 @@ def test_a_designation_list_is_not_an_infobox(wiki):
     page = next(iter(wiki.load(['Gosford House'])))
     found = INFOBOX.check(wiki, [page], ['Infobox requested'])['Gosford House']
     assert not found.found, found.evidence
+
+
+def test_an_infobox_built_on_infobox3cols(wiki):
+    # Len Capewell's {{Infobox football biography}} is built on
+    # Template:Infobox3cols, not Template:Infobox.
+    from infoboxsweep.tasks import INFOBOX
+    page = next(iter(wiki.load(['Len Capewell'])))
+    found = INFOBOX.check(wiki, [page], ['Infobox requested'])['Len Capewell']
+    assert found.found, found.review or found.evidence

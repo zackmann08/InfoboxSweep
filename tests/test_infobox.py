@@ -169,3 +169,17 @@ def test_infobox_chinese_is_not_an_infobox():
     # With a real infobox too, the article has one.
     assert verdict('{{Infobox settlement|name=X}}\n' + lead, RENDERS).found
     assert not is_infobox_name('Infobox Chinese') and not is_infobox_name('Chinese')
+
+
+def test_infobox3cols_renders_an_infobox():
+    # As on Len Capewell: {{Infobox football biography}} in the lead, built
+    # on Template:Infobox3cols and Module:Infobox3cols, not Template:Infobox.
+    lead = ("{{Use dmy dates|date=March 2020}}\n{{Infobox football biography\n"
+            "| name = Len Capewell\n}}\n'''Leonard Capewell''' was an English footballer.\n"
+            "== Career ==\n")
+    for transcluded in ({'Template:Infobox3cols'}, {'Module:Infobox3cols'}):
+        found = verdict(lead, transcluded)
+        assert found.found and found.review is None, transcluded
+        assert found.evidence.startswith('{{Infobox football biography}} in the lead section')
+    # Without any of them, still for a human.
+    assert 'Infobox3cols' in verdict(lead, set()).review

@@ -123,7 +123,10 @@ all do. So the article **has an infobox** only if both of these hold:
    "infobox" is one of these has none (`NOT_INFOBOXES`).
 2. **It renders.** The article transcludes Template:Infobox or
    [Module:Infobox](https://en.wikipedia.org/wiki/Module:Infobox), which
-   nearly every infobox is built on, or one of the families
+   nearly every infobox is built on, or
+   [Template:Infobox3cols](https://en.wikipedia.org/wiki/Template:Infobox3cols) or
+   Module:Infobox3cols, which some are built on instead (such as
+   {{Infobox football biography}}, on Len Capewell), or one of the families
    (`INFOBOX_PAGES`), as MediaWiki reports.
 
 | The article | Verdict |

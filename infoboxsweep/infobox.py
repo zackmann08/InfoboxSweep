@@ -13,8 +13,10 @@ two things:
    taxoboxes, {{Chembox}} ...).  Calls in comments and <nowiki> don't count,
    nor does {{Infobox requested}}.
 2. **That it renders**: the article transcludes Template:Infobox or
-   Module:Infobox, which nearly every infobox is built on, or one of the
-   families (INFOBOX_PAGES), as MediaWiki reports.
+   Module:Infobox, which nearly every infobox is built on, or
+   Template:Infobox3cols or Module:Infobox3cols, which some are built on
+   instead (such as {{Infobox football biography}}, on Len Capewell), or
+   one of the families (INFOBOX_PAGES), as MediaWiki reports.
 
 Some templates named "Infobox ..." aren't an article's infobox: {{Infobox
 designation list}} (or {{Designation list}}) is a box listing a place's
@@ -38,8 +40,8 @@ import mwparserfromhell
 
 from .wikitext import normalize_template_name
 
-__all__ = ['INFOBOX_PAGES', 'INFOBOX_FAMILIES', 'NOT_INFOBOXES', 'Verdict', 'verdict',
-           'infobox_calls', 'lead_section', 'template_calls', 'is_infobox_name']
+__all__ = ['INFOBOX_BASES', 'INFOBOX_PAGES', 'INFOBOX_FAMILIES', 'NOT_INFOBOXES', 'Verdict',
+           'verdict', 'infobox_calls', 'lead_section', 'template_calls', 'is_infobox_name']
 
 # Infoboxes not named "Infobox ...", without Template:.
 INFOBOX_FAMILIES = frozenset({
@@ -54,8 +56,11 @@ NOT_INFOBOXES = frozenset({
     'Infobox Chinese', 'Chinese',                     # a name in Chinese
 })
 
-INFOBOX_PAGES = ('Template:Infobox', 'Module:Infobox',
-                 *sorted(f'Template:{name}' for name in INFOBOX_FAMILIES))
+# What an infobox is built on: the article transcludes one of these if its
+# infobox renders.
+INFOBOX_BASES = ('Template:Infobox', 'Module:Infobox',
+                 'Template:Infobox3cols', 'Module:Infobox3cols')
+INFOBOX_PAGES = (*INFOBOX_BASES, *sorted(f'Template:{name}' for name in INFOBOX_FAMILIES))
 
 _HEADING_RE = re.compile(r'^=+[^=\n].*?=+[ \t]*(?:<!--.*?-->[ \t]*)*$', re.MULTILINE)
 
@@ -128,8 +133,8 @@ def verdict(text: str, transcluded: Collection[str], ignore: Iterable[str] = (),
                              + ', '.join(sorted(transcluded)))
     if lead:
         return Verdict(False, review=(
-            f'the article calls {{{{{lead[0]}}}}} but does not transclude Template:Infobox '
-            'or Module:Infobox: check whether it shows an infobox'))
+            f'the article calls {{{{{lead[0]}}}}} but does not transclude Template:Infobox, '
+            'Module:Infobox or Infobox3cols: check whether it shows an infobox'))
     further = infobox_calls(text, ignore, resolved)
     if further:
         return Verdict(False, review=(
