@@ -43,7 +43,6 @@ def test_not_a_photograph(file, info, why):
     (LeadImage('File:Building.png', True), FileInfo('image/png', 1200, 900),
      'is a PNG: is it a photograph'),
     (LeadImage('File:Old photo.gif', True), FileInfo('image/gif', 400, 300), 'is a GIF'),
-    (LeadImage('File:John Doe 2010.jpg', False), JPEG, 'is non-free'),
     (LeadImage('File:Deleted.jpg', True), None, 'could not be found'),
 ])
 def test_left_for_a_human(lead, info, why):
@@ -55,3 +54,13 @@ def test_words_not_parts_of_words():
     assert not_a_photo('File:Mapperley Park.jpg') is None   # "map" in "Mapperley"
     assert not_a_photo('File:Seattle skyline.jpg') is None
     assert not_a_photo('File:Map of Ohio.jpg') == 'its name has "map"'
+
+
+def test_a_non_free_photograph_counts_too():
+    found = photo_verdict(LeadImage('File:John Doe 2010.jpg', False), JPEG)
+    assert found.found and found.review is None
+    assert found.evidence == ('lead image [[:File:John Doe 2010.jpg]] (JPEG, 3000×2000, '
+                              'non-free)')
+    assert found.shown == '[[:File:John Doe 2010.jpg]]'
+    # The other checks still apply to it.
+    assert not photo_verdict(LeadImage('File:Acme logo.jpg', False), JPEG).found

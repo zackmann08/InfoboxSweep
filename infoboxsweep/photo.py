@@ -11,7 +11,7 @@ article's **lead image**, and only from that:
    templates are), scoring them by size and position.  It is the image
    that represents the article in search results, link previews and the
    apps.  The bot reads it from the page's properties: ``page_image_free``
-   for a free image, ``page_image`` for a non-free one.  An image further
+   for a free image, or failing that ``page_image`` for a non-free one.  An image further
    down the article never counts.  No lead image: no photograph.
 2. **Is it a photograph?**  Then it reads the file's type and size:
 
@@ -25,11 +25,9 @@ article's **lead image**, and only from that:
    - PNG or GIF, which are mostly screenshots, scans and drawings but are
      sometimes photographs: left for a human;
    - JPEG (or TIFF, WebP, HEIF): a photograph.
-3. **Free or not.**  A photograph request almost always wants a free photo.
-   A photograph that's non-free (fair use) is left for a human, who can
-   tell whether the request still stands.
+Free or not doesn't matter: a non-free (fair-use) photograph counts too.
 
-So the bot takes a request off only for a free, full-size JPEG-type image,
+So the bot takes a request off only for a full-size JPEG-type image,
 picked by MediaWiki as the article's lead image, whose name doesn't say it's
 a map, flag, logo or the like.  Whether it shows the subject itself is
 taken on trust from it being the lead image: what an editor put at the top
@@ -63,7 +61,7 @@ MIN_SIZE = 200   # pixels, on the longer side
 @dataclass(frozen=True)
 class LeadImage:
     file: str     # with File:
-    free: bool
+    free: bool    # the bot doesn't mind which, but says
 
 
 @dataclass(frozen=True)
@@ -114,7 +112,6 @@ def photo_verdict(lead: LeadImage | None, info: FileInfo | None) -> Verdict:
     if info.mime in MAYBE_PHOTO_MIMES:
         return Verdict(False, review=f'the lead image, {link}, is a {kind}: is it a photograph '
                                      'of the subject?')
-    if not lead.free:
-        return Verdict(False, review=f'the lead image, {link}, is non-free: does the request, '
-                                     'for a free photograph, still stand?')
-    return Verdict(True, f'lead image {link} ({kind}, {info.width}×{info.height})', shown=link)
+    free = '' if lead.free else ', non-free'
+    return Verdict(True, f'lead image {link} ({kind}, {info.width}×{info.height}{free})',
+                   shown=link)
