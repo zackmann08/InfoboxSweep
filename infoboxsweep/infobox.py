@@ -73,6 +73,7 @@ class Verdict:
     evidence: str = ''          # why the bot thinks it has it, or hasn't
     review: str | None = None   # why a human should look, instead
     shown: str = ''             # what it found, for the edit summary
+    free: bool = True           # for a photograph: whether it's free
 
 
 def lead_section(text: str) -> str:

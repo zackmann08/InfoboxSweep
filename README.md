@@ -258,9 +258,11 @@ photograph.
 
 Words are matched whole, so "Mapperley Park.jpg" isn't a map.
 
-**Free or not doesn't matter.** A non-free (fair-use) photograph counts as
-much as a free one. The evidence in the report says "non-free" for one, so
-it can be told apart.
+**Free or not doesn't matter,** unless the request says so. A non-free
+(fair-use) photograph counts as much as a free one, and the evidence in the
+report says "non-free", so it can be told apart. But if the request asks
+for a free photograph, `{{Photo requested|free=yes}}`, and the lead
+photograph is non-free, the page goes to **manual review**.
 
 So the bot removes a request only when the article's lead image, chosen by
 MediaWiki from the top of the article or its infobox, is a full-size
@@ -299,7 +301,8 @@ these:
   before saving still applies.)
 - **Named values** ask for nothing in particular if they are where the
   subject is (`in=`, `in1=` … `in21=`), topic categories (`1o=`, `1r=` …
-  `3r=`), that the photo be free (`free=`: the bot doesn't check), or how
+  `3r=`), that the photo be free (`free=yes`: met by a free lead photo; with
+  a non-free one, the page goes to review), or how
   the box is shown (`small=`, `collapsed=`, `date=`, `nocat=`,
   `category=`). Any other, such as `reason=` or `of=` (`of=the 1932
   building`), says what's wanted, and sends the page to review.

@@ -365,6 +365,11 @@ class Bot:
             self.report.review(title, name, f'the article has {task.thing} ({found.evidence}), '
                                'but ' + '; '.join(removal.specific))
             return
+        if removal.wants_free and not found.free:
+            self.report.review(title, name, f'the article has {task.thing} ({found.evidence}), '
+                               'but the request asks for a free one: '
+                               + '; '.join(removal.wants_free))
+            return
         self._take_off(talk, name, removal, found, f'has {task.thing}')
 
     def _redirected(self, talk: WikiPage, article: WikiPage) -> None:

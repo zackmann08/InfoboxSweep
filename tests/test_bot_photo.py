@@ -233,3 +233,36 @@ def test_a_revision_that_cannot_be_told(tmp_path):
         def title(self):
             return 'Talk:X'
     assert _revision(Unknown()) is None
+
+
+def free_wiki(talk, *, free):
+    wiki = FakeWiki()
+    wiki.add(FakePage('Jane Doe', "'''Jane Doe'''"), FakePage('Talk:Jane Doe', talk))
+    wiki.photo('Jane Doe', 'File:Jane Doe 2012.jpg', free=free)
+    # "people" is a topic: Wikipedia requested photographs of people.
+    wiki.tree(PHOTO_CATEGORY, subcats=[PEOPLE_PHOTOS])
+    wiki.tree(PEOPLE_PHOTOS, pages=['Talk:Jane Doe'])
+    return wiki
+
+
+def test_a_request_for_a_free_photo_and_a_non_free_one(tmp_path):
+    talk = '{{Talk header}}\n{{Photo requested|people|free=yes}}\n'
+    _, report = run(free_wiki(talk, free=False), tmp_path)
+    assert report.edits == []
+    [(_, _, why)] = report.reviews
+    assert why == ('the article has a photograph (lead image [[:File:Jane Doe 2012.jpg]] (JPEG, '
+                   '3000×2000, non-free)), but the request asks for a free one: '
+                   '{{Photo requested|free=yes}}')
+
+
+def test_a_request_for_a_free_photo_that_is_met(tmp_path):
+    talk = '{{Talk header}}\n{{Photo requested|people|free=yes}}\n'
+    _, report = run(free_wiki(talk, free=True), tmp_path)
+    assert len(report.edits) == 1 and report.reviews == []
+
+
+def test_a_non_free_photo_without_free_asked_for(tmp_path):
+    for talk in ('{{Photo requested|people}}', '{{Photo requested|people|free=no}}',
+                 '{{WikiProject Biography|needs-photo=yes}}'):
+        _, report = run(free_wiki(talk, free=False), tmp_path)
+        assert len(report.edits) == 1 and report.reviews == [], talk

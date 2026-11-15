@@ -262,3 +262,15 @@ def test_edit_log_option(photo_wiki, capsys, tmp_path):
                             '--progress-minutes', '0',
                             '--edit-log', 'User:ExampleBot/BRFA Log']) == 0
     assert log.text.startswith('# [[Special:Diff/') and log.text.count('\n') == 1
+
+
+def test_check_a_request_for_a_free_photo(photo_wiki, capsys):
+    photo_wiki.add(FakePage('Jane Doe', "'''Jane Doe'''"),
+                   FakePage('Talk:Jane Doe', '{{Photo requested|free=yes}}'))
+    photo_wiki.photo('Jane Doe', 'File:Jane Doe 2012.jpg', free=False)
+    assert cli.images_main(['check', 'Jane Doe']) == 0
+    assert capsys.readouterr().out == (
+        'Jane Doe: has a photograph (lead image [[:File:Jane Doe 2012.jpg]] (JPEG, 3000×2000, '
+        'non-free))\n'
+        'Talk:Jane Doe: request found, but left for a human: {{Photo requested|free=yes}} asks '
+        'for a free photograph, and the lead image is non-free\n')

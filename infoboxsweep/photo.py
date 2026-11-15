@@ -25,7 +25,9 @@ article's **lead image**, and only from that:
    - PNG or GIF, which are mostly screenshots, scans and drawings but are
      sometimes photographs: left for a human;
    - JPEG (or TIFF, WebP, HEIF): a photograph.
-Free or not doesn't matter: a non-free (fair-use) photograph counts too.
+Free or not doesn't matter: a non-free (fair-use) photograph counts too,
+unless the request asks for a free one ({{Photo requested|free=yes}}): then
+the page is left for a human (see Bot._process).
 
 So the bot takes a request off only for a full-size JPEG-type image,
 picked by MediaWiki as the article's lead image, whose name doesn't say it's
@@ -114,4 +116,4 @@ def photo_verdict(lead: LeadImage | None, info: FileInfo | None) -> Verdict:
                                      'of the subject?')
     free = '' if lead.free else ', non-free'
     return Verdict(True, f'lead image {link} ({kind}, {info.width}×{info.height}{free})',
-                   shown=link)
+                   shown=link, free=lead.free)

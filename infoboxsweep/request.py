@@ -78,6 +78,7 @@ class Removal:
     text: str
     removed: list[str] = field(default_factory=list)    # what was taken out, described
     specific: list[str] = field(default_factory=list)   # requests for something particular
+    wants_free: list[str] = field(default_factory=list)  # requests saying free=yes, shown
 
     @property
     def changed(self) -> bool:
@@ -107,10 +108,13 @@ def remove_requests(text: str, request_templates: Iterable[str],
     code = mwparserfromhell.parse(text)
     removed: list[str] = []
     specific: list[str] = []
+    wants_free: list[str] = []
     for node in code.filter(recursive=True):
         if isinstance(node, Template):
             name = normalize_template_name(node.name)
             if name in names:
+                if node.has('free') and is_yes(node.get('free').value):
+                    wants_free.append(f'{{{{{name}|free={str(node.get("free").value).strip()}}}}}')
                 extra = _particular(node, template_params, topics)
                 if extra:
                     specific.append(f'{{{{{name}}}}} asks for something particular: {extra}')
@@ -125,7 +129,7 @@ def remove_requests(text: str, request_templates: Iterable[str],
             _replace(code, node)
             removed.append(f'[[{normalize_title(node.title).lstrip(":")}]]')
     new = _GONE_LINE_RE.sub('', str(code)).replace(_GONE, '')
-    return Removal(text, new if removed else text, removed, specific)
+    return Removal(text, new if removed else text, removed, specific, wants_free)
 
 
 def topics_of(categories: Iterable[str]) -> set[str]:

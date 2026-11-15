@@ -228,6 +228,12 @@ def _check(args: argparse.Namespace, wiki: Any, task: Task) -> int:
                               details=() if redirect else task.details)
     for particular in removal.specific:
         print(f'{talk.title()}: request found, but left for a human: {particular}')
+    blocked = not redirect and found.found and not found.free and bool(removal.wants_free)
+    for asked in removal.wants_free if blocked else []:
+        print(f'{talk.title()}: request found, but left for a human: {asked} asks for a '
+              'free photograph, and the lead image is non-free')
+    if blocked:
+        return 0
     if removal.removed or not removal.specific:
         print(f'{talk.title()}: ' + ('; '.join(removal.removed) or f'no {task.request} found'))
     if removal.changed:
