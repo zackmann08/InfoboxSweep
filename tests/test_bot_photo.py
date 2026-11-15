@@ -7,7 +7,7 @@ from infoboxsweep.wikireport import review_lines
 from tests.fakes import OHIO_PHOTOS, PEOPLE_PHOTOS, FakePage, FakeWiki, options
 from tests.test_bot import Clock
 
-TALK = '{{WikiProject banner shell|\n{{WikiProject Ohio}}\n}}\n{{Image requested|in=Ohio}}\n'
+TALK = '{{WikiProject banner shell|\n{{WikiProject Ohio}}\n}}\n{{Image requested}}\n'
 
 
 def photo_wiki():
@@ -20,7 +20,7 @@ def photo_wiki():
     wiki.add(FakePage('Talk:Statehouse', TALK), FakePage('Talk:Lake', TALK),
              FakePage('Talk:Flagged', TALK), FakePage('Talk:Logo PNG', TALK),
              FakePage('Talk:Pending', TALK),
-             FakePage('Talk:Interior', '{{Image requested|in=Ohio|the dome inside}}'),
+             FakePage('Talk:Interior', '{{Image requested|the dome inside}}'),
              FakePage('Talk:John Doe', '{{WikiProject Biography|needs-photo=yes}}'),
              FakePage('John Doe', "'''John Doe'''"))
     wiki.photo('Statehouse', 'File:Ohio Statehouse.jpg')
@@ -152,7 +152,7 @@ def trial_wiki(n=25):
     for i in range(n):
         name = f'Building {i:02}'
         wiki.add(FakePage(name, "'''Text'''"),
-                 FakePage(f'Talk:{name}', '{{Talk header}}\n{{Photo requested|in=Ohio}}\n'))
+                 FakePage(f'Talk:{name}', '{{Talk header}}\n{{Photo requested}}\n'))
         wiki.photo(name, f'File:{name}.jpg')
         wiki.tree(PHOTO_CATEGORY, pages=[f'Talk:{name}'])
     return wiki

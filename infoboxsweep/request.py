@@ -117,7 +117,7 @@ def remove_requests(text: str, request_templates: Iterable[str],
                     wants_free.append(f'{{{{{name}|free={str(node.get("free").value).strip()}}}}}')
                 extra = _particular(node, template_params, topics)
                 if extra:
-                    specific.append(f'{{{{{name}}}}} asks for something particular: {extra}')
+                    specific.append(_describe(name, extra))
                     continue
                 _replace(code, node)
                 removed.append(f'{{{{{name}}}}}')
@@ -143,6 +143,19 @@ def topics_of(categories: Iterable[str]) -> set[str]:
             if word in name:
                 found.add(name.split(word, 1)[1])
     return found
+
+
+_WHERE_WHAT_RE = re.compile(r'^(of|in\d*)=(.*)$', re.DOTALL)
+
+
+def _describe(name: str, extra: str) -> str:
+    """Why a request for something particular is left for a human."""
+    where_what = _WHERE_WHAT_RE.match(extra)
+    if where_what:
+        what = 'of' if where_what.group(1) == 'of' else 'taken in'
+        return (f'{{{{{name}}}}} asks for a photograph {what} {where_what.group(2)} '
+                f'({extra}), which the bot can\'t check the lead image is')
+    return f'{{{{{name}}}}} asks for something particular: {extra}'
 
 
 def _particular(template: Template, allowed: Collection[str] | None,

@@ -299,13 +299,20 @@ these:
   of what's wanted, so the page goes to review. (With `--page` there's no
   tree, so unnamed values are all taken as topics; the MediaWiki check
   before saving still applies.)
-- **Named values** ask for nothing in particular if they are where the
-  subject is (`in=`, `in1=` … `in21=`), topic categories (`1o=`, `1r=` …
-  `3r=`), that the photo be free (`free=yes`: met by a free lead photo; with
-  a non-free one, the page goes to review), or how
-  the box is shown (`small=`, `collapsed=`, `date=`, `nocat=`,
-  `category=`). Any other, such as `reason=` or `of=` (`of=the 1932
-  building`), says what's wanted, and sends the page to review.
+- **`of=` and `in=` go to review.** `of=the 1932 building` asks for a
+  photograph of something in particular, and `in=Ohio` (or `in1=` …
+  `in21=`) for one taken in a particular place. The bot can't check that the
+  lead photograph shows, or was taken in, either, so it doesn't assume it:
+  the page goes to manual review, saying what was asked for, as in
+  "{{Photo requested}} asks for a photograph taken in Ohio (in=Ohio), which
+  the bot can't check the lead image is". An empty `in=` or `of=` asks for
+  nothing.
+- **Other named values** ask for nothing in particular if they are topic
+  categories (`1o=`, `1r=` … `3r=`), that the photo be free (`free=yes`: met
+  by a free lead photo; with a non-free one, the page goes to review), or
+  how the box is shown (`small=`, `collapsed=`, `date=`, `nocat=`,
+  `category=`). Any other, such as `reason=`, says what's wanted, and sends
+  the page to review.
 
 On a banner, a parameter such as `|photo-details=the dome at night` next to
 `|needs-photo=yes` does the same.

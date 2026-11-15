@@ -148,12 +148,12 @@ PHOTO = Task(
     brfa=PHOTO_BRFA,
     check=check_photos,
     # The request template's named parameters that ask for nothing in
-    # particular: where the subject is ({{Photo requested|in=Ohio}}, in1= ...
-    # in21=), topic categories (1o=, 1r= ...), that the photo be free (the
-    # bot doesn't mind whether it is), and how the box is shown.  Others, such as
-    # reason= and of=, say what's wanted.
-    template_params=frozenset({f'in{n}' for n in ('', *map(str, range(1, 22)))}
-                              | {f'{n}{kind}' for n in range(1, 4) for kind in 'or'}
+    # particular: topic categories (1o=, 1r= ...), that the photo be free
+    # (checked separately: see Bot._process), and how the box is shown.
+    # Others say what's wanted, which the bot can't check the lead photo
+    # shows, so the page goes to a human: of= (a photograph of what) and in=,
+    # in1= ... in21= (taken where), as well as reason= and the like.
+    template_params=frozenset({f'{n}{kind}' for n in range(1, 4) for kind in 'or'}
                               | {'free', 'date', 'small', 'collapsed', 'nocat', 'category'}),
     details=('photo', 'image', 'picture'),
 )

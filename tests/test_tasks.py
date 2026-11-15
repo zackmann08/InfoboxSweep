@@ -65,13 +65,14 @@ def test_request_names():
 
 
 def test_the_templates_harmless_parameters():
-    for text in ['{{Photo requested|musicians|in15=Ohio|free=yes|collapsed=yes}}',
+    for text in ['{{Photo requested|musicians|free=yes|collapsed=yes|in15=}}',
                  '{{Photo requested|1o=aviation|1r=Aviation|small=yes}}']:
         assert remove(text).changed and remove(text).specific == [], text
-    for text, shown in [('{{Photo requested|of=the 1932 building}}', 'of=the 1932 building'),
-                        ('{{Photo requested|reason=blurry}}', 'reason=blurry')]:
-        assert remove(text).specific == [
-            f'{{{{Photo requested}}}} asks for something particular: {shown}']
+    assert remove('{{Photo requested|reason=blurry}}').specific == [
+        '{{Photo requested}} asks for something particular: reason=blurry']
+    assert remove('{{Photo requested|of=the 1932 building}}').specific == [
+        '{{Photo requested}} asks for a photograph of the 1932 building (of=the 1932 '
+        "building), which the bot can't check the lead image is"]
 
 
 def test_topics_of():
@@ -99,8 +100,8 @@ def test_photo_requests_removed():
         ('{{WikiProject Ohio|needs-photo=yes}}', '{{WikiProject Ohio}}'),
         ('{{WikiProject Ohio|class=B|image-needed=y|importance=low}}',
          '{{WikiProject Ohio|class=B|importance=low}}'),
-        ('{{Talk header}}\n{{Image requested|in=Ohio}}\n== A ==', '{{Talk header}}\n== A =='),
-        ('{{reqphoto|in=Ohio|in2=Kentucky|date=May 2020}}\nText', 'Text'),
+        ('{{Talk header}}\n{{Image requested}}\n== A ==', '{{Talk header}}\n== A =='),
+        ('{{reqphoto|date=May 2020}}\nText', 'Text'),
         ('{{Image requested|}}\nText', 'Text'),
         ('[[Category:Wikipedia requested photographs]]\nText', 'Text'),
     ]:
@@ -115,8 +116,15 @@ def test_particular_requests_are_left_for_a_human():
          '{{Image requested}} asks for something particular: the interior'),
         ('{{Image requested|musicians|the drummer}}',
          '{{Image requested}} asks for something particular: the drummer'),
-        ('{{Image requested|in=Ohio|of=the dam at night}}',
-         '{{Image requested}} asks for something particular: of=the dam at night'),
+        ('{{Image requested|of=the dam at night}}',
+         "{{Image requested}} asks for a photograph of the dam at night (of=the dam at night), "
+         "which the bot can't check the lead image is"),
+        ('{{reqphoto|in=Ohio|in2=Kentucky}}',
+         "{{Reqphoto}} asks for a photograph taken in Ohio (in=Ohio), which the bot can't "
+         "check the lead image is"),
+        ('{{Photo requested|musicians|in15=Seattle}}',
+         "{{Photo requested}} asks for a photograph taken in Seattle (in15=Seattle), which the "
+         "bot can't check the lead image is"),
         ('{{WikiProject Ohio|needs-photo=yes|photo-details=the interior}}',
          '{{WikiProject Ohio}} asks for something particular: photo-details=the interior'),
     ]:
