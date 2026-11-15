@@ -76,6 +76,7 @@ class Options:
     out_dir: Path = field(default_factory=lambda: Path('out'))
     failures_in_a_row: int = 5
     exclude: tuple[str, ...] = ()           # categories to leave out, besides the task's
+    edit_log: str | None = None             # a live run lists each edit at the end of this page
 
 
 class Stopped(Exception):
@@ -126,6 +127,7 @@ class Bot:
         self.stopped_by: Stopped | None = None
         self.stop_requested = False   # SIGTERM
         self.failures = 0
+        self.logged = 0   # how many of report.edits the edit log has
 
     def run(self) -> Report:
         """Do the run, and write the report.  Never raises: why the run
@@ -150,6 +152,7 @@ class Bot:
         self.report.finished = self.now()
         if self.started_live:
             self._report_on_wiki(final=True, now=self.report.finished)
+            self._log_edits(final=True)
         self.report.stopped_by_operator = isinstance(self.stopped_by, OperatorStopped)
         path = self.report.write(self.options.out_dir)
         log.info('Report written to %s', path)
@@ -452,6 +455,7 @@ class Bot:
             talk.text = removal.text
             talk.save(summary=summary, minor=True, bot=True, quiet=True)
             edit.saved = True
+            edit.revid = _revision(talk)
             log.info('Saved %s: %s', title, summary)
         else:
             log.info('Would edit %s: %s', title, summary)
@@ -520,6 +524,33 @@ class Bot:
             log.info('Reporting progress: %d pages checked, %d changed',
                      self.report.checked, len(self.report.edits))
             self._report_on_wiki(final=False, now=now)
+            self._log_edits(final=False)
+
+    def _log_edits(self, *, final: bool) -> None:
+        """Add the edits saved since the last time to the end of the edit
+        log page (--edit-log), one to a line, for a BRFA trial:
+
+            # [[Special:Diff/1234567]] - [[Article]]/[[Talk:Article]]
+
+        The lines go straight after the page's last line, so the numbered
+        list carries on from run to run.  Never raises; a failure leaves the
+        edits for the next try, and at the end is an error on the report."""
+        title = self.options.edit_log
+        edits = self.report.edits[self.logged:]
+        if not title or not edits:
+            return
+        lines = '\n'.join(log_line(edit) for edit in edits)
+
+        def text(old: str | None) -> str:
+            old = (old or '').rstrip()
+            return (old + '\n' if old else '') + lines + '\n'
+
+        summary = (f'Logging {len(edits)} edit' + ('s' if len(edits) > 1 else '')
+                   + f' of an {self.task.name} run{_approval(self.brfa)}')
+        result = self._save_bot_page(title, text, summary, final)
+        self.report.wiki_log = result
+        if not result.startswith('not saved'):
+            self.logged += len(edits)
 
     def _report_on_wiki(self, *, final: bool, now: datetime) -> None:
         """Bring this run's row, and the review list, up to date.  Never
@@ -612,6 +643,23 @@ class Bot:
             log.info('Saved %s', title)
             return f'saved to {title}'
         raise AssertionError('unreachable')   # pragma: no cover
+
+
+def _revision(page: WikiPage) -> int | None:
+    """The revision a save made, or None if it can't be told."""
+    try:
+        revid = page.latest_revision_id
+    except Exception as error:   # noqa: BLE001 - the log can do without it
+        log.warning('Could not tell the revision of %s: %s', page.title(), error)
+        return None
+    return int(revid) if revid else None
+
+
+def log_line(edit: Edit) -> str:
+    """An edit's line in the edit log: "# [[Special:Diff/1234567]] -
+    [[Article]]/[[Talk:Article]]"."""
+    diff = f'[[Special:Diff/{edit.revid}]]' if edit.revid else '(revision not known)'
+    return f'# {diff} - [[{edit.article}]]/[[{edit.talk}]]'
 
 
 def _approval(brfa: str) -> str:

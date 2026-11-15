@@ -141,3 +141,95 @@ def test_the_article_is_a_redirect(tmp_path):
     assert edit.removed == ['{{Photo requested}}'] and report.reviews == []
     assert edit.summary.startswith('Removing photograph request ({{Photo requested}}): '
                                    '[[Felubakshi]] is a redirect to [[Phulbari]] (')
+
+
+LOG = 'User:ExampleBot/BRFA Log'
+
+
+def trial_wiki(n=25):
+    wiki = FakeWiki()
+    wiki.add(FakePage(LOG, 'Edits of the trial:'))
+    for i in range(n):
+        name = f'Building {i:02}'
+        wiki.add(FakePage(name, "'''Text'''"),
+                 FakePage(f'Talk:{name}', '{{Talk header}}\n{{Photo requested|in=Ohio}}\n'))
+        wiki.photo(name, f'File:{name}.jpg')
+        wiki.tree(PHOTO_CATEGORY, pages=[f'Talk:{name}'])
+    return wiki
+
+
+def test_a_trial_logs_each_edit(tmp_path):
+    wiki = trial_wiki()
+    for _ in range(2):   # two runs of 10, as a trial of 100 would be done
+        _, report = run(wiki, tmp_path, live=True, trial=True, max_edits=10,
+                        progress_minutes=0, edit_log=LOG)
+        assert len(report.edits) == 10 and report.wiki_log == f'saved to {LOG}'
+    lines = wiki.page(LOG).text.split('\n')
+    assert lines[0] == 'Edits of the trial:' and lines[-1] == ''
+    entries = lines[1:-1]
+    assert len(entries) == 20   # one numbered list, carried on from run to run
+    first = wiki.page('Talk:Building 00')
+    assert entries[0] == (f'# [[Special:Diff/{first.latest_revision_id}]] - '
+                          '[[Building 00]]/[[Talk:Building 00]]')
+    assert entries[19].endswith(' - [[Building 19]]/[[Talk:Building 19]]')
+    assert wiki.page(LOG).summaries == [
+        'Logging 10 edits of an imagesweep run '
+        '([[Wikipedia:Bots/Requests for approval/ZackBot 15|ZackBot 15]])'] * 2
+    assert first.summaries[0].startswith('BRFA trial: Removing photograph request')
+
+
+def test_the_log_is_kept_up_as_the_run_goes(tmp_path):
+    from datetime import UTC, datetime, timedelta
+
+    from tests.test_bot import Clock
+    wiki = trial_wiki(3)
+    clock = Clock(start=datetime(2026, 11, 15, 12, 29, tzinfo=UTC), step=timedelta(minutes=1))
+    bot = Bot(wiki, options(tmp_path, task=PHOTO, live=True, trial=True, edit_log=LOG,
+                            progress_minutes=1), now=clock)
+    report = bot.run()
+    assert len(report.edits) == 3
+    # Each edit logged once, however many reports there were.
+    text = wiki.page(LOG).text
+    assert text.count('# [[Special:Diff/') == 3
+    assert len(wiki.page(LOG).saved) >= 1
+
+
+def test_no_log_in_a_dry_run_or_without_edits(tmp_path):
+    wiki = trial_wiki(2)
+    _, report = run(wiki, tmp_path, max_edits=10, edit_log=LOG)
+    assert report.edits and wiki.page(LOG).saved == [] and report.wiki_log is None
+    wiki = trial_wiki(0)
+    _, report = run(wiki, tmp_path, live=True, trial=True, edit_log=LOG, progress_minutes=0)
+    assert wiki.page(LOG).saved == [] and report.wiki_log is None
+
+
+def test_a_log_that_cannot_be_saved(tmp_path):
+    from tests.fakes import SaveError
+    wiki = trial_wiki(2)
+    wiki.page(LOG)._save_errors = [SaveError('protected')]
+    _, report = run(wiki, tmp_path, live=True, trial=True, edit_log=LOG, progress_minutes=0)
+    assert report.wiki_log == f'not saved to {LOG}: SaveError'
+    assert (LOG, 'SaveError: protected') in report.errors
+    assert 'Edit log on the wiki: not saved' in report.text()
+
+
+def test_log_line():
+    from infoboxsweep.bot import log_line
+    from infoboxsweep.report import Edit
+    edit = Edit('Talk:A', 'A', [], '', '', '', saved=True, revid=123)
+    assert log_line(edit) == '# [[Special:Diff/123]] - [[A]]/[[Talk:A]]'
+    edit.revid = None
+    assert log_line(edit) == '# (revision not known) - [[A]]/[[Talk:A]]'
+
+
+def test_a_revision_that_cannot_be_told(tmp_path):
+    from infoboxsweep.bot import _revision
+
+    class Unknown:
+        @property
+        def latest_revision_id(self):
+            raise ConnectionError('timed out')
+
+        def title(self):
+            return 'Talk:X'
+    assert _revision(Unknown()) is None

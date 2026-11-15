@@ -252,3 +252,13 @@ def test_exclude_category_help(capsys):
         cli.main(['run', '--help'])
     out = ' '.join(capsys.readouterr().out.split())
     assert 'Always left out: Category:Law articles needing an infobox' in out
+
+
+def test_edit_log_option(photo_wiki, capsys, tmp_path):
+    (tmp_path / 'user-config.py').write_text('')
+    log = FakePage('User:ExampleBot/BRFA Log', '')
+    photo_wiki.add(log)
+    assert cli.images_main(['run', '--live', '--trial', '--max-edits', '1',
+                            '--progress-minutes', '0',
+                            '--edit-log', 'User:ExampleBot/BRFA Log']) == 0
+    assert log.text.startswith('# [[Special:Diff/') and log.text.count('\n') == 1

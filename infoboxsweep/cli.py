@@ -127,6 +127,10 @@ def _build_parser(task: Task = INFOBOX) -> argparse.ArgumentParser:
     run.add_argument('--brfa', metavar='TITLE',
                      help=f'the bot approval linked from every edit summary (default: '
                           f'{task.brfa}); "" for none')
+    run.add_argument('--edit-log', metavar='TITLE',
+                     help='in a live run, add a line for each edit to the end of this page, '
+                          'such as "User:ZackBot/BRFA Log", for a BRFA trial: '
+                          '"# [[Special:Diff/N]] - [[Article]]/[[Talk:Article]]"')
     run.add_argument('--summary-suffix', default='', metavar='TEXT',
                      help='added to the end of every edit summary')
     run.add_argument('--out-dir', type=Path, default=Path('out'),
@@ -242,7 +246,7 @@ def _run(args: argparse.Namespace, wiki: Any, task: Task) -> int:
         max_edits=args.max_edits, run_page=args.run_page, report_page=args.report_page,
         stop_file=args.stop_file, progress_minutes=args.progress_minutes, brfa=args.brfa,
         summary_suffix=args.summary_suffix, out_dir=args.out_dir,
-        exclude=tuple(args.exclude_category))
+        exclude=tuple(args.exclude_category), edit_log=args.edit_log or None)
     bot = Bot(wiki, options)
     report = bot.run()
     verb = 'Changed' if report.live else 'Would change'

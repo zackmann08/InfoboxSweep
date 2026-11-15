@@ -4,6 +4,7 @@ FakeWiki has the same methods as infoboxsweep.wiki.Wiki, and FakePage has the
 parts of a Pywikibot Page listed in infoboxsweep.wiki.WikiPage.
 """
 
+import itertools
 import re
 from datetime import UTC, datetime
 
@@ -115,10 +116,14 @@ class FakePage:
         if self._save_errors:
             raise self._save_errors.pop(0)
         self._exists = True
+        self.latest_revision_id = next(REVIDS)
         self.saved.append(self.text)
         self.summaries.append(summary)
         if self.wiki is not None:
             self.wiki.saves.append(self._title)
+
+
+REVIDS = itertools.count(1_000_001)   # each save's revision id, in turn
 
 
 class FakeWiki:

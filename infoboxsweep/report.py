@@ -24,6 +24,7 @@ class Edit:
     diff: str
     evidence: str           # why the bot thinks the article has an infobox
     saved: bool = False     # False in a dry run
+    revid: int | None = None   # the saved revision, in a live run
 
 
 @dataclass
@@ -53,6 +54,7 @@ class Report:
     stopped: str | None = None       # why the run stopped, if something stopped it
     ended_early: str | None = None   # why it finished before the last page, as asked
     wiki_report: str | None = None   # whether the report page on the wiki was saved
+    wiki_log: str | None = None      # whether the edit log on the wiki was saved
     stopped_by_operator: bool = False
 
     def skip(self, title: str, reason: str) -> None:
@@ -103,7 +105,8 @@ class Report:
             lines += _section('Skipped', [f'{title}: {reason}' for title, reason in self.skipped])
         lines += ['', RULE, f'{verb} {len(self.edits)} page(s)', RULE]
         for edit in self.edits:
-            lines += ['', f'### {edit.talk}', f'Article: {edit.article} ({edit.evidence})',
+            saved = f' (revision {edit.revid})' if edit.revid else ''
+            lines += ['', f'### {edit.talk}{saved}', f'Article: {edit.article} ({edit.evidence})',
                       f'Summary: {edit.summary}', 'Removed:']
             lines += [f'  - {item}' for item in edit.removed]
             lines += ['', edit.diff.rstrip('\n')]
@@ -113,6 +116,8 @@ class Report:
         lines = []
         if self.wiki_report:
             lines += [f'Report on the wiki: {self.wiki_report}']
+        if self.wiki_log:
+            lines += [f'Edit log on the wiki: {self.wiki_log}']
         if self.ended_early:
             lines += ['', f'Finished early, as asked: {self.ended_early}']
         if self.stopped:

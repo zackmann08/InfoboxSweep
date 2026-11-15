@@ -31,6 +31,7 @@ class WikiPage(Protocol):
 
     text: str
     latest_revision: Any   # a Pywikibot Revision: .timestamp and .user
+    latest_revision_id: int   # after a save, the save's revision
 
     def title(self, *, with_ns: bool = True) -> str: ...
     def namespace(self) -> Any: ...
