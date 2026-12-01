@@ -119,3 +119,11 @@ def test_a_sidebar_image_is_not_a_photograph(wiki):
     found = PHOTO.check(wiki, pages, ['Photo requested'])
     assert not found['Ted Raicer'].found, found['Ted Raicer'].evidence
     assert found['Eiffel Tower'].found, found['Eiffel Tower'].evidence
+
+
+def test_an_infobox_image_from_wikidata_counts(wiki):
+    # Vivienne Anderson (academic): image = {{#statements:P18}}.
+    from infoboxsweep.tasks import PHOTO
+    pages = list(wiki.load(['Vivienne Anderson (academic)']))
+    found = PHOTO.check(wiki, pages, ['Photo requested'])['Vivienne Anderson (academic)']
+    assert found.found and 'from Wikidata' in found.evidence, found.evidence

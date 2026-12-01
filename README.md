@@ -252,8 +252,10 @@ also takes images that templates in the lead bring in, such as a sidebar's:
 on Ted Raicer, whose infobox has no image, it took the `{{Wargaming}}`
 sidebar's picture. An image that isn't named in the lead comes from a
 template like that, and doesn't count: no photograph, and the request
-stands. (An infobox that fetches its photo from Wikidata doesn't name it
-either, so those requests stay too: the safe side.)
+stands. One exception: an infobox that fetches the subject's own photo from
+Wikidata, `image = {{#statements:P18}}` (or `{{#property:P18}}`, or a
+Wikidata module asked for P18), as on Vivienne Anderson (academic), doesn't
+name the file but does show the article's photo, so it counts.
 
 **2. Is it a photograph?** The bot reads the file's name, type and size
 (50 files to a request, from here or Commons):

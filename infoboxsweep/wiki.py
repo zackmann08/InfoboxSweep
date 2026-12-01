@@ -180,12 +180,30 @@ class Wiki:
         (page_image)."""
         found: dict[str, LeadImage] = {}
         for page in self._query_pages(titles, prop='pageprops',
-                                      ppprop='page_image_free|page_image'):
+                                      ppprop='page_image_free|page_image|wikibase_item'):
             props = page.get('pageprops', {})
             free = props.get('page_image_free')
             name = free or props.get('page_image')
             if name:
-                found[page['title']] = LeadImage('File:' + name.replace('_', ' '), bool(free))
+                found[page['title']] = LeadImage('File:' + name.replace('_', ' '), bool(free),
+                                                 props.get('wikibase_item'))
+        return found
+
+    def wikidata_images(self, items: list[str]) -> dict[str, set[str]]:
+        """{item: its images, with File:} for Wikidata items such as Q42: the
+        values of their P18 (image) statements, BATCH to a request."""
+        repo = self.site.data_repository()
+        found: dict[str, set[str]] = {}
+        for start in range(0, len(items), BATCH):
+            data = repo.simple_request(action='wbgetentities', props='claims',
+                                       ids='|'.join(items[start:start + BATCH])).submit()
+            for item, entity in data.get('entities', {}).items():
+                names = set()
+                for claim in entity.get('claims', {}).get('P18', []):
+                    value = claim.get('mainsnak', {}).get('datavalue', {}).get('value')
+                    if isinstance(value, str):
+                        names.add('File:' + value.replace('_', ' '))
+                found[item] = names
         return found
 
     def file_info(self, files: list[str]) -> dict[str, FileInfo]:

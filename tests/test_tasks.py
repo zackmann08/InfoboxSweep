@@ -134,3 +134,26 @@ def test_particular_requests_are_left_for_a_human():
     assert remove('{{WikiProject Ohio|needs-photo=yes|photo-details=}}').changed
     # Without a tree (with --page), unnamed values are taken as topics.
     assert remove('{{Image requested|the interior}}', topics=None).changed
+
+
+def test_check_photos_asks_wikidata_only_when_it_must():
+    from tests.test_photo import TED_RAICER
+    fetches = ("{{Infobox academic\n| image = {{#statements:P18}}\n}}\n"
+               "Her text.\n== A ==\n")
+    wiki = FakeWiki(FakePage('Named', 'Text'), FakePage('Vivienne', fetches),
+                    FakePage('Empty', fetches.replace('Her', '{{Wargaming}} Her')),
+                    FakePage('Ted', TED_RAICER))
+    wiki.photo('Named', 'File:Named.jpg', item='Q1')
+    wiki.photo('Vivienne', 'File:Vivienne.jpg', in_article=False, item='Q2')
+    wiki.photo('Empty', 'File:Kriegsspiel 1824.jpg', in_article=False, item='Q3')
+    wiki.photo('Ted', 'File:Kriegsspiel 1824.jpg', in_article=False, item='Q4')
+    wiki.wikidata = {'Q2': {'File:Vivienne.jpg'}, 'Q3': set()}
+    found = PHOTO.check(wiki, [wiki.page(t) for t in ('Named', 'Vivienne', 'Empty', 'Ted')],
+                        ['Photo requested'])
+    assert found['Named'].found and found['Vivienne'].found
+    assert found['Vivienne'].evidence.endswith(', from Wikidata)')
+    # Fetches P18, but its item has no image: the lead image is a sidebar's.
+    assert not found['Empty'].found
+    assert not found['Ted'].found
+    # Only the items of leads that fetch P18 without naming the image.
+    assert wiki.asked_wikidata == [['Q2', 'Q3']]

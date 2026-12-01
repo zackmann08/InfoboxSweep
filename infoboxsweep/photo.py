@@ -19,8 +19,9 @@ article's **lead image**, and only from that:
    image).  So the lead image must be named in the lead section's own
    wikitext: in the infobox's image parameter, a [[File:...]] link,
    {{Multiple image}} and so on.  One that isn't came from a template, and
-   doesn't count: no photograph.  (Nor, so, does one an infobox fetches
-   from Wikidata, which leaves the request in place, on the safe side.)
+   doesn't count: no photograph.  One the lead fetches from Wikidata, the
+   subject's own image (P18), counts: {{Infobox academic|image=
+   {{#statements:P18}}}}, as on Vivienne Anderson (academic).
 2. **Is it a photograph?**  Then it reads the file's type and size:
 
    - its name says it isn't one: ``map``, ``locator``, ``flag``, ``logo``,
@@ -45,6 +46,7 @@ of the article, or in its infobox, to show what the article is about.
 """
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 
 from .infobox import Verdict
@@ -73,6 +75,7 @@ MIN_SIZE = 200   # pixels, on the longer side
 class LeadImage:
     file: str     # with File:
     free: bool    # the bot doesn't mind which, but says
+    item: str | None = None   # the article's Wikidata item, such as Q42
 
 
 @dataclass(frozen=True)
@@ -124,18 +127,37 @@ def named_in(file: str, text: str) -> bool:
     return False
 
 
+# The lead section fetching the subject's image from Wikidata (property P18),
+# as {{Infobox academic|image={{#statements:P18}}}} does on Vivienne Anderson
+# (academic): {{#statements:P18}}, {{#property:P18}}, or a module asked for it.
+_WIKIDATA_IMAGE_RE = re.compile(
+    r'\{\{\s*#(?:statements|property)\s*:\s*P18\b'
+    r'|\{\{\s*#invoke\s*:[^{}]*\bP18\b', re.IGNORECASE)
+
+
+def fetches_wikidata_image(text: str) -> bool:
+    """Whether the wikitext text fetches its subject's image from Wikidata."""
+    return bool(_WIKIDATA_IMAGE_RE.search(strip_comments(text)))
+
+
 def photo_verdict(lead: LeadImage | None, info: FileInfo | None,
-                  lead_text: str | None = None) -> Verdict:
+                  lead_text: str | None = None,
+                  wikidata_images: Collection[str] = ()) -> Verdict:
     """Whether an article whose lead image is lead, a file like info, has a
     photograph of its subject.  lead_text, the wikitext of its lead section,
     must name the file, if given: one that doesn't comes from a template,
-    such as a sidebar's image, not from the article."""
+    such as a sidebar's image, not from the article, unless the lead
+    fetches the subject's image from Wikidata, and the lead image is one of
+    wikidata_images, the item's images (with File:)."""
     if lead is None:
         return Verdict(False, 'no lead image')
     link = f'[[:{lead.file}]]'
+    from_wikidata = False
     if lead_text is not None and not named_in(lead.file, lead_text):
-        return Verdict(False, f'the lead image, {link}, is not in the article\'s lead section '
-                              'itself: it comes from a template, such as a sidebar')
+        if not fetches_wikidata_image(lead_text) or lead.file not in wikidata_images:
+            return Verdict(False, f'the lead image, {link}, is not in the article\'s lead '
+                                  'section itself: it comes from a template, such as a sidebar')
+        from_wikidata = True
     if info is None:
         return Verdict(False, review=f'the lead image, {link}, could not be found: is it '
                                      'still there?')
@@ -152,5 +174,6 @@ def photo_verdict(lead: LeadImage | None, info: FileInfo | None,
         return Verdict(False, review=f'the lead image, {link}, is a {kind}: is it a photograph '
                                      'of the subject?')
     free = '' if lead.free else ', non-free'
-    return Verdict(True, f'lead image {link} ({kind}, {info.width}×{info.height}{free})',
-                   shown=link, free=lead.free)
+    wikidata = ', from Wikidata' if from_wikidata else ''
+    return Verdict(True, f'lead image {link} ({kind}, {info.width}×{info.height}{free}'
+                         f'{wikidata})', shown=link, free=lead.free)

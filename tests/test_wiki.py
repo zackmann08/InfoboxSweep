@@ -188,7 +188,8 @@ def test_lead_images():
     assert Wiki(site).lead_images(['A', 'B', 'C', 'D']) == {
         'A': LeadImage('File:Ohio Statehouse.jpg', True), 'B': LeadImage('File:Poster.jpg', False)}
     [(_, params)] = site.calls
-    assert params['prop'] == 'pageprops' and params['ppprop'] == 'page_image_free|page_image'
+    assert params['prop'] == 'pageprops'
+    assert params['ppprop'] == 'page_image_free|page_image|wikibase_item'
 
 
 def test_file_info():
@@ -224,3 +225,18 @@ def test_unthrottle_edits():
     site.throttle = Throttle()
     Wiki(site).unthrottle_edits()
     assert site.throttle.writedelay == 0 and site.throttle.mindelay == 0
+
+
+def test_wikidata_images():
+    repo = StubSite()
+    repo.responses = [{'entities': {
+        'Q1': {'claims': {'P18': [
+            {'mainsnak': {'datavalue': {'value': 'Vivienne_Anderson.jpg'}}},
+            {'mainsnak': {'snaktype': 'novalue'}}]}},
+        'Q2': {'claims': {}}}}]
+    site = StubSite()
+    site.data_repository = lambda: repo
+    assert Wiki(site).wikidata_images(['Q1', 'Q2']) == {
+        'Q1': {'File:Vivienne Anderson.jpg'}, 'Q2': set()}
+    [(_, params)] = repo.calls
+    assert params == {'action': 'wbgetentities', 'props': 'claims', 'ids': 'Q1|Q2'}

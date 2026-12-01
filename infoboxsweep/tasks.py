@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from . import BRFA, PHOTO_BRFA, PHOTO_CATEGORY, ROOT_CATEGORY
 from .infobox import INFOBOX_PAGES, Verdict, lead_section, template_calls, verdict
-from .photo import photo_verdict
+from .photo import fetches_wikidata_image, named_in, photo_verdict
 from .request import REQUEST_PARAMS, REQUEST_TEMPLATE
 from .wiki import Wiki, WikiPage
 
@@ -102,12 +102,19 @@ def check_photos(wiki: Wiki, articles: list[WikiPage],
     titles = [article.title() for article in articles]
     leads = wiki.lead_images(titles) if titles else {}
     files = wiki.file_info(sorted({lead.file for lead in leads.values()})) if leads else {}
+    leads_text = {article.title(): lead_section(article.text) for article in articles}
+    # Lead images not named in the lead, where the lead fetches the subject's
+    # image from Wikidata: is it that image?  One more request, for those.
+    items = sorted({lead.item for title, lead in leads.items()
+                    if lead.item and not named_in(lead.file, leads_text[title])
+                    and fetches_wikidata_image(leads_text[title])})
+    wikidata = wiki.wikidata_images(items) if items else {}
     found = {}
-    for article in articles:
-        title = article.title()
+    for title in titles:
         lead = leads.get(title)
-        found[title] = photo_verdict(lead, files.get(lead.file) if lead else None,
-                                     lead_section(article.text))
+        found[title] = photo_verdict(
+            lead, files.get(lead.file) if lead else None, leads_text[title],
+            wikidata.get(lead.item or '', set()) if lead else set())
     return found
 
 

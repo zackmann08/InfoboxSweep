@@ -115,3 +115,27 @@ def test_named_in():
     assert not named_in('File:B.jpg', '| image = AB.jpg')
     assert not named_in('File:A b.jpg', '| image = A b.jpg.png')
     assert not named_in('File:', 'anything')
+
+
+def test_a_lead_image_from_wikidata_counts():
+    # Vivienne Anderson (academic): {{Infobox academic|image = {{#statements:P18}}}}.
+    lead = ("{{Infobox academic\n| name = Vivienne Anderson\n| image = {{#statements:P18}}\n"
+            "| birth_date = {{#statements:P569}}\n}}\n'''Vivienne Anderson''' is a professor.\n")
+    image = LeadImage('File:RSNZ honours Christchurch 2025 Vivienne Anderson (cropped).jpg', True)
+    hers = {image.file}   # her item's P18
+    found = photo_verdict(image, JPEG, lead, hers)
+    assert found.found and found.evidence.endswith(', from Wikidata)')
+    for fetch in ('{{#property:P18}}', '{{#invoke:WikidataIB|getValue|P18|fetchwikidata=ALL}}',
+                  '{{ #statements: P18 }}'):
+        assert photo_verdict(image, JPEG, lead.replace('{{#statements:P18}}', fetch),
+                             hers).found, fetch
+    # Another property isn't the subject's image, and a comment is nothing.
+    assert not photo_verdict(image, JPEG, lead.replace('P18', 'P154'), hers).found
+    assert not photo_verdict(image, JPEG, lead.replace(
+        '{{#statements:P18}}', '<!-- {{#statements:P18}} -->'), hers).found
+    # Fetching P18, but the lead image isn't the item's: a sidebar's, say.
+    assert not photo_verdict(image, JPEG, lead, set()).found
+    assert not photo_verdict(image, JPEG, lead, {'File:Someone else.jpg'}).found
+    # A sidebar's image is still a sidebar's.
+    assert not photo_verdict(LeadImage('File:Kriegsspiel 1824.jpg', True), JPEG,
+                             TED_RAICER).found

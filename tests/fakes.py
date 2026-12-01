@@ -140,6 +140,8 @@ class FakeWiki:
         self.photo_redirects = ['Reqphoto']
         self.template_redirects = {}   # template -> the one it redirects to
         self.leads = {}          # article title -> LeadImage
+        self.wikidata = {}       # item -> its P18 images, with File:
+        self.asked_wikidata = []  # the items asked about, each time
         self.files = {}          # File:... -> FileInfo
         self.logged_in = False
         self.unthrottled = False
@@ -223,15 +225,19 @@ class FakeWiki:
     def lead_images(self, titles):
         return {title: self.leads[title] for title in titles if title in self.leads}
 
+    def wikidata_images(self, items):
+        self.asked_wikidata.append(list(items))
+        return {item: set(self.wikidata.get(item, ())) for item in items}
+
     def file_info(self, files):
         return {file: self.files[file] for file in files if file in self.files}
 
     def photo(self, article, file='File:Example building.jpg', *, free=True,
-              mime='image/jpeg', size=(3000, 2000), in_article=True):
+              mime='image/jpeg', size=(3000, 2000), in_article=True, item=None):
         """Give an article a lead image: one its infobox names, as on the
         wiki, or, not in_article, one a template brings in, such as a
         sidebar's."""
-        self.leads[article] = LeadImage(file, free)
+        self.leads[article] = LeadImage(file, free, item)
         self.files[file] = FileInfo(mime, *size)
         page = self.pages.get(article)
         if in_article and page is not None:
