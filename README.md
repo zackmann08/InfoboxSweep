@@ -508,6 +508,20 @@ Run it ten times (`toolforge jobs delete images` between runs), checking the
 edits and the log each time. The bot doesn't count across runs, so stop at
 100 lines.
 
+**A section for each run.** `--log-section NAME` puts each run's edits in a
+section of their own, `== NAME ==`, at the end of the page. `{n}` in the
+name is the next number after the page's sections of that name, so runs are
+numbered without your counting them. For an extended trial of 20 runs of 50:
+
+```bash
+runimages --trial --max-edits 50 --edit-log "User:ZackBot/BRFA Log" --log-section "Extended trial - Run {n}"
+```
+
+The first gives `== Extended trial - Run 1 ==`, the next `Run 2`, and so on;
+each section's numbered list starts at 1. A run with no edits makes no
+section, so doesn't use up a number. A name without `{n}` is one section
+that every run adds to.
+
 ## Running on Toolforge
 
 Set up as for ZackBotPy (see its README), with the checkout at
@@ -592,6 +606,7 @@ Options for `run`:
 | `--progress-minutes N` | How often a live run updates the report page as it goes. Default: 30. `0`: only at the start, after the walk, and at the end. |
 | `--brfa TITLE` | The bot approval linked from every edit summary. `""` leaves the link out. |
 | `--edit-log TITLE` | In a live run, add a line for each edit, `# [[Special:Diff/N]] - [[Article]]/[[Talk:Article]]`, to the end of this page, for a BRFA trial (see [BRFA trials and the edit log](#brfa-trials-and-the-edit-log)). |
+| `--log-section NAME` | With `--edit-log`, put this run's edits in a section of their own, `== NAME ==`; `{n}` in NAME is the next number after the page's sections of that name, as in `"Extended trial - Run {n}"`. |
 | `--summary-suffix TEXT` | Added to the end of every edit summary. |
 | `--out-dir DIR` | Where the report goes. Default: `out`. |
 

@@ -34,7 +34,9 @@ from .tasks import INFOBOX, Task
 from .tree import Tree, walk
 from .wiki import BATCH, Wiki, WikiPage
 from .wikireport import (
+    add_to_section,
     mark_interrupted,
+    next_section,
     review_section,
     review_starting,
     run_id,
@@ -77,6 +79,7 @@ class Options:
     failures_in_a_row: int = 5
     exclude: tuple[str, ...] = ()           # categories to leave out, besides the task's
     edit_log: str | None = None             # a live run lists each edit at the end of this page
+    log_section: str | None = None          # in a section of its own, {n} the next number
 
 
 class Stopped(Exception):
@@ -128,6 +131,7 @@ class Bot:
         self.stop_requested = False   # SIGTERM
         self.failures = 0
         self.logged = 0   # how many of report.edits the edit log has
+        self.log_heading: str | None = None   # this run's section of the edit log, once made
 
     def run(self) -> Report:
         """Do the run, and write the report.  Never raises: why the run
@@ -552,24 +556,38 @@ class Bot:
             # [[Special:Diff/1234567]] - [[Article]]/[[Talk:Article]]
 
         The lines go straight after the page's last line, so the numbered
-        list carries on from run to run.  Never raises; a failure leaves the
-        edits for the next try, and at the end is an error on the report."""
+        list carries on from run to run.  With --log-section, each run's go
+        in a section of their own instead, "== Extended trial - Run 3 ==",
+        {n} in its name being the next number on the page, made with the
+        run's first edits to log.  Never raises; a failure leaves the edits
+        for the next try, and at the end is an error on the report."""
         title = self.options.edit_log
         edits = self.report.edits[self.logged:]
         if not title or not edits:
             return
         lines = '\n'.join(log_line(edit) for edit in edits)
+        section = self.options.log_section
+        chosen: list[str] = []
 
         def text(old: str | None) -> str:
-            old = (old or '').rstrip()
-            return (old + '\n' if old else '') + lines + '\n'
+            if not section:
+                body = (old or '').rstrip()
+                return (body + '\n' if body else '') + lines + '\n'
+            heading = self.log_heading or next_section(old, section)
+            chosen.append(heading)
+            return add_to_section(old, heading, lines)
 
-        summary = (f'Logging {len(edits)} edit' + ('s' if len(edits) > 1 else '')
-                   + f' of an {self.task.name} run{_approval(self.brfa)}')
+        def summary() -> str:
+            where = f'/* {chosen[-1]} */ ' if chosen else ''
+            return (f'{where}Logging {len(edits)} edit' + ('s' if len(edits) > 1 else '')
+                    + f' of an {self.task.name} run{_approval(self.brfa)}')
+
         result = self._save_bot_page(title, text, summary, final)
         self.report.wiki_log = result
         if not result.startswith('not saved'):
             self.logged += len(edits)
+            if chosen:
+                self.log_heading = chosen[-1]
 
     def _report_on_wiki(self, *, final: bool, now: datetime) -> None:
         """Bring this run's row, and the review list, up to date.  Never

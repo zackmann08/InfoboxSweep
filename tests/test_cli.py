@@ -274,3 +274,13 @@ def test_check_a_request_for_a_free_photo(photo_wiki, capsys):
         'non-free))\n'
         'Talk:Jane Doe: request found, but left for a human: {{Photo requested|free=yes}} asks '
         'for a free photograph, and the lead image is non-free\n')
+
+
+def test_log_section_option(photo_wiki, capsys, tmp_path):
+    (tmp_path / 'user-config.py').write_text('')
+    log = FakePage('User:ExampleBot/BRFA Log', 'Log.')
+    photo_wiki.add(log)
+    assert cli.images_main(['run', '--live', '--trial', '--max-edits', '1',
+                            '--progress-minutes', '0', '--edit-log', 'User:ExampleBot/BRFA Log',
+                            '--log-section', 'Extended trial - Run {n}']) == 0
+    assert log.text.startswith('Log.\n\n== Extended trial - Run 1 ==\n# [[Special:Diff/')

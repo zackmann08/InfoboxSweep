@@ -192,3 +192,17 @@ def test_duration():
     assert duration(timedelta(minutes=12, seconds=5)) == '12 min'
     assert duration(timedelta(hours=1, minutes=38)) == '1 h 38 min'
     assert duration(timedelta(days=2, hours=3, minutes=1)) == '2 d 3 h'
+
+
+def test_next_section_and_add_to_section():
+    from infoboxsweep.wikireport import add_to_section, next_section
+    page = ('Intro\n\n== Extended trial - Run 2 ==\n# a\n\n== Notes ==\nKept.\n\n'
+            '== Extended trial - Run 10 ==\n# b\n')
+    assert next_section(page, 'Extended trial - Run {n}') == 'Extended trial - Run 11'
+    assert next_section('', 'Run {n} (photos)') == 'Run 1 (photos)'
+    assert next_section('== Run 1 (photos) ==\n', 'Run {n} (photos)') == 'Run 2 (photos)'
+    # Into its own section, before the next heading.
+    assert add_to_section(page, 'Extended trial - Run 2', '# c') == page.replace(
+        '# a\n', '# a\n# c\n')
+    assert add_to_section(None, 'Run 1', '# x') == '== Run 1 ==\n# x\n'
+    assert add_to_section('Intro', 'Run 1', '# x') == 'Intro\n\n== Run 1 ==\n# x\n'

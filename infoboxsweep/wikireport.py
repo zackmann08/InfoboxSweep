@@ -49,7 +49,7 @@ from .report import Report
 
 __all__ = ['MARKER', 'MAX_ROWS', 'MAX_REVIEWS', 'REVIEW_START', 'REVIEW_END', 'updated_page',
            'run_row', 'run_id', 'duration', 'mark_interrupted', 'review_section',
-           'review_starting', 'review_lines']
+           'review_starting', 'review_lines', 'next_section', 'add_to_section']
 
 MARKER = '<!-- InfoboxSweep: new runs go below this line -->'
 REVIEW_START = '<!-- InfoboxSweep review start -->'
@@ -313,3 +313,38 @@ def review_section(*, found: Mapping[str, tuple[str, str]], when: datetime,
     more = (f"\nThe first {MAX_REVIEWS:,} are listed; the bot's local report has the rest."
             if count > MAX_REVIEWS else '')
     return f'{text}\n{table}{more}'
+
+
+# -- the edit log --------------------------------------------------------------
+
+_ANY_HEADING_RE = re.compile(r'^=+[^=\n].*?=+[ \t]*$', re.MULTILINE)
+
+
+def _heading_re(pattern: str) -> re.Pattern[str]:
+    return re.compile(r'^==[ \t]*' + pattern + r'[ \t]*==[ \t]*$', re.MULTILINE)
+
+
+def next_section(old: str | None, template: str) -> str:
+    """The heading for a run's section of the edit log: template, with any
+    {n} the number after the highest of the page's headings made from it,
+    so "Extended trial - Run {n}" gives "Extended trial - Run 3" after Run 1
+    and Run 2."""
+    if '{n}' not in template:
+        return template
+    pattern = re.escape(template).replace(re.escape('{n}'), r'(\d+)')
+    numbers = [int(m.group(1)) for m in _heading_re(pattern).finditer(old or '')]
+    return template.replace('{n}', str(max(numbers, default=0) + 1))
+
+
+def add_to_section(old: str | None, heading: str, lines: str) -> str:
+    """old with lines at the end of its section headed == heading ==, which
+    is started at the end of the page if there isn't one."""
+    old = old or ''
+    found = _heading_re(re.escape(heading)).search(old)
+    if found is None:
+        body = old.rstrip()
+        return (body + '\n\n' if body else '') + f'== {heading} ==\n{lines}\n'
+    after = _ANY_HEADING_RE.search(old, found.end())
+    end = after.start() if after else len(old)
+    rest = old[end:]
+    return old[:end].rstrip() + '\n' + lines + '\n' + ('\n' + rest if rest else '')

@@ -308,3 +308,51 @@ def test_unthrottle_failing_does_not_stop_the_reports(tmp_path):
     wiki.category_pages = pages
     _, report = run(wiki, tmp_path, live=True, trial=True, stop_file=stop, progress_minutes=0)
     assert report.stopped_by_operator and report.wiki_report.startswith('saved to')
+
+
+SECTION = 'Extended trial - Run {n}'
+
+
+def test_each_run_logs_to_a_section_of_its_own(tmp_path):
+    wiki = trial_wiki(12)
+    wiki.page(LOG).text = ('Edits of the trials.\n\n== Trial ==\n'
+                           '# [[Special:Diff/1]] - [[A]]/[[Talk:A]]\n')
+    for _ in range(3):
+        run(wiki, tmp_path, live=True, trial=True, max_edits=4, progress_minutes=0,
+            edit_log=LOG, log_section=SECTION)
+    text = wiki.page(LOG).text
+    assert text.startswith('Edits of the trials.\n\n== Trial ==\n# [[Special:Diff/1]]')
+    sections = text.split('\n== ')
+    assert [s.split(' ==')[0] for s in sections[1:]] == [
+        'Trial', 'Extended trial - Run 1', 'Extended trial - Run 2', 'Extended trial - Run 3']
+    for i, section in enumerate(sections[2:]):
+        entries = [line for line in section.split('\n') if line.startswith('# ')]
+        assert len(entries) == 4
+        assert entries[0].endswith(f'[[Building {4 * i:02}]]/[[Talk:Building {4 * i:02}]]')
+    assert wiki.page(LOG).summaries[-1] == (
+        '/* Extended trial - Run 3 */ Logging 4 edits of an imagesweep run '
+        '([[Wikipedia:Bots/Requests for approval/ZackBot 15|ZackBot 15]])')
+
+
+def test_a_run_keeps_to_its_section_as_it_goes(tmp_path):
+    from datetime import UTC, datetime, timedelta
+
+    from tests.test_bot import Clock
+    wiki = trial_wiki(60)   # more than a batch of 50: logged mid-run, and at the end
+    clock = Clock(start=datetime(2026, 12, 1, 12, 29, tzinfo=UTC), step=timedelta(minutes=1))
+    report = Bot(wiki, options(tmp_path, task=PHOTO, live=True, trial=True, edit_log=LOG,
+                               log_section=SECTION, progress_minutes=1), now=clock).run()
+    assert len(report.edits) == 60
+    text = wiki.page(LOG).text
+    # Written more than once, but one section, with each edit once.
+    assert len(wiki.page(LOG).saved) == 2
+    assert text.count('== Extended trial - Run') == 1 and text.count('# [[Special:Diff/') == 60
+
+
+def test_a_section_without_a_number_is_added_to(tmp_path):
+    wiki = trial_wiki(4)
+    for _ in range(2):
+        run(wiki, tmp_path, live=True, trial=True, max_edits=2, progress_minutes=0,
+            edit_log=LOG, log_section='Extended trial')
+    text = wiki.page(LOG).text
+    assert text.count('== Extended trial ==') == 1 and text.count('# [[Special:Diff/') == 4
