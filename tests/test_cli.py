@@ -284,3 +284,10 @@ def test_log_section_option(photo_wiki, capsys, tmp_path):
                             '--progress-minutes', '0', '--edit-log', 'User:ExampleBot/BRFA Log',
                             '--log-section', 'Extended trial - Run {n}']) == 0
     assert log.text.startswith('Log.\n\n== Extended trial - Run 1 ==\n# [[Special:Diff/')
+
+
+def test_shuffle_options(photo_wiki, capsys):
+    assert cli.images_main(['run', '--shuffle', '--seed', '3']) == 0
+    assert 'Would change' in capsys.readouterr().out
+    args = cli._build_parser(cli.PHOTO).parse_args(['run', '--seed', '3'])
+    assert args.seed == 3 and not args.shuffle

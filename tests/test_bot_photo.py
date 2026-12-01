@@ -356,3 +356,20 @@ def test_a_section_without_a_number_is_added_to(tmp_path):
             edit_log=LOG, log_section='Extended trial')
     text = wiki.page(LOG).text
     assert text.count('== Extended trial ==') == 1 and text.count('# [[Special:Diff/') == 4
+
+
+def test_shuffle_takes_pages_from_across_the_tree(tmp_path):
+    wiki = trial_wiki(40)
+    straight = [e.talk for e in run(wiki, tmp_path, max_edits=5)[1].edits]
+    assert straight == [f'Talk:Building {i:02}' for i in range(5)]   # A to Z, as listed
+    bot, report = run(wiki, tmp_path, max_edits=5, shuffle=True, seed=7)
+    shuffled = [e.talk for e in report.edits]
+    assert shuffled != straight and len(set(shuffled)) == 5
+    assert report.seed == 7 and 'in a random order (--seed 7)' in bot.report_path.read_text()
+    # The same seed, the same order.
+    assert [e.talk for e in run(wiki, tmp_path, max_edits=5, seed=7)[1].edits] == shuffled
+    # Every page once, whatever the order.
+    _, report = run(wiki, tmp_path, shuffle=True)
+    assert sorted(e.talk for e in report.edits) == sorted(straight + [
+        f'Talk:Building {i:02}' for i in range(5, 40)])
+    assert report.seed is not None

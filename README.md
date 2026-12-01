@@ -514,8 +514,14 @@ name is the next number after the page's sections of that name, so runs are
 numbered without your counting them. For an extended trial of 20 runs of 50:
 
 ```bash
-runimages --trial --max-edits 50 --edit-log "User:ZackBot/BRFA Log" --log-section "Extended trial - Run {n}"
+runimages --trial --max-edits 50 --shuffle --edit-log "User:ZackBot/BRFA Log" --log-section "Extended trial - Run {n}"
 ```
+
+**A sample from across the tree.** The bot goes through the pages in the
+order it finds them, so a run limited to 50 edits takes them from the first
+categories, mostly A to Z. `--shuffle` goes through them in a random order
+instead, so each run's edits come from all over the tree. The local report
+gives the seed; `--seed N` goes through them in the same order again.
 
 The first gives `== Extended trial - Run 1 ==`, the next `Run 2`, and so on;
 each section's numbered list starts at 1. A run with no edits makes no
@@ -606,6 +612,8 @@ Options for `run`:
 | `--progress-minutes N` | How often a live run updates the report page as it goes. Default: 30. `0`: only at the start, after the walk, and at the end. |
 | `--brfa TITLE` | The bot approval linked from every edit summary. `""` leaves the link out. |
 | `--edit-log TITLE` | In a live run, add a line for each edit, `# [[Special:Diff/N]] - [[Article]]/[[Talk:Article]]`, to the end of this page, for a BRFA trial (see [BRFA trials and the edit log](#brfa-trials-and-the-edit-log)). |
+| `--shuffle` | Go through the pages in a random order, so a run limited by `--max-edits` or `--limit` takes them from across the tree. The local report gives the seed. |
+| `--seed N` | The seed for `--shuffle`, to go through the pages in the same order as an earlier run. |
 | `--log-section NAME` | With `--edit-log`, put this run's edits in a section of their own, `== NAME ==`; `{n}` in NAME is the next number after the page's sections of that name, as in `"Extended trial - Run {n}"`. |
 | `--summary-suffix TEXT` | Added to the end of every edit summary. |
 | `--out-dir DIR` | Where the report goes. Default: `out`. |

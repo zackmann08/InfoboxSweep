@@ -20,6 +20,7 @@
 """
 
 import logging
+import random
 import signal
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
@@ -80,6 +81,8 @@ class Options:
     exclude: tuple[str, ...] = ()           # categories to leave out, besides the task's
     edit_log: str | None = None             # a live run lists each edit at the end of this page
     log_section: str | None = None          # in a section of its own, {n} the next number
+    shuffle: bool = False                   # go through the tree's pages in a random order
+    seed: int | None = None                 # for the shuffle; default: a random one
 
 
 class Stopped(Exception):
@@ -255,7 +258,22 @@ class Bot:
         self._note_tree(tree)
         if self.started_live:
             self._report_on_wiki(final=False, now=self.now())
+        if self.options.shuffle or self.options.seed is not None:
+            return self._shuffled(tree.pages)
         return tree.pages
+
+    def _shuffled(self, pages: list[str]) -> list[str]:
+        """pages in a random order, so that a run limited to some edits
+        takes them from across the tree, not just its first categories,
+        A to Z.  The seed is on the report: --seed gives the same order."""
+        seed = self.options.seed
+        if seed is None:
+            seed = random.randrange(1_000_000)
+        self.report.seed = seed
+        log.info('Going through the pages in a random order (seed %d)', seed)
+        pages = list(pages)
+        random.Random(seed).shuffle(pages)
+        return pages
 
     def _talk_title(self, title: str) -> str:
         """A page given with --page, as its talk page."""

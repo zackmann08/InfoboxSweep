@@ -131,6 +131,13 @@ def _build_parser(task: Task = INFOBOX) -> argparse.ArgumentParser:
                      help='in a live run, add a line for each edit to the end of this page, '
                           'such as "User:ZackBot/BRFA Log", for a BRFA trial: '
                           '"# [[Special:Diff/N]] - [[Article]]/[[Talk:Article]]"')
+    run.add_argument('--shuffle', action='store_true',
+                     help='go through the pages in a random order, so that a run limited by '
+                          '--max-edits or --limit takes them from across the tree, not just '
+                          'its first categories; the report gives the seed')
+    run.add_argument('--seed', type=int, metavar='N',
+                     help='the seed for --shuffle, to go through the pages in the same order '
+                          'as an earlier run (implies --shuffle)')
     run.add_argument('--log-section', metavar='NAME',
                      help='with --edit-log, put this run\'s edits in a section of their own, '
                           'such as "Extended trial - Run {n}": {n} is the next number after '
@@ -257,7 +264,7 @@ def _run(args: argparse.Namespace, wiki: Any, task: Task) -> int:
         stop_file=args.stop_file, progress_minutes=args.progress_minutes, brfa=args.brfa,
         summary_suffix=args.summary_suffix, out_dir=args.out_dir,
         exclude=tuple(args.exclude_category), edit_log=args.edit_log or None,
-        log_section=args.log_section or None)
+        log_section=args.log_section or None, shuffle=args.shuffle, seed=args.seed)
     bot = Bot(wiki, options)
     report = bot.run()
     verb = 'Changed' if report.live else 'Would change'

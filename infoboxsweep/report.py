@@ -36,6 +36,7 @@ class Report:
     finished: datetime | None = None
     account: str | None = None
     source: str = ''               # which pages the run went through
+    seed: int | None = None        # the shuffle's seed, if the pages were shuffled
     categories: int | None = None  # in the tree, once walked
     found: int | None = None       # distinct pages in the tree, once walked
     duplicates: int = 0            # pages listed in more than one of its categories
@@ -73,7 +74,9 @@ class Report:
             lines += [f'Finished: {self.finished:%Y-%m-%d %H:%M:%S %Z}'.rstrip()]
         if self.account:
             lines += [f'Account:  {self.account}']
-        lines += [f'Pages: {self.source}']
+        lines += [f'Pages: {self.source}'
+                  + (f', in a random order (--seed {self.seed})' if self.seed is not None
+                     else '')]
         if self.categories is not None:
             lines += [f'Category tree: {self.categories} categories, {self.depth} levels below '
                       f'{self.root}; {self.found} distinct pages ({self.duplicates} more '
