@@ -257,6 +257,17 @@ Wikidata, `image = {{#statements:P18}}` (or `{{#property:P18}}`, or a
 Wikidata module asked for P18), as on Vivienne Anderson (academic), doesn't
 name the file but does show the article's photo, so it counts.
 
+**With an infobox, the photo must be the infobox's.** If the lead has an
+infobox, the lead image must be in it: named in one of its parameters, or
+fetched from Wikidata there. A picture beside an infobox that has no image
+is often of something connected to the subject, not the subject: Horst H.
+Baumann's *Laserscape Kassel*, William Brown's Badge of Military Merit,
+Frank D. Yuengling's mansion. Such a page goes to **manual review** ("the
+infobox has no image; the lead image … is a separate picture beside it: is
+it of the subject?"). An article **without** an infobox is unaffected: a
+picture in its lead counts, as before. (An `{{Infobox designation list}}`
+or `{{Infobox Chinese}}` isn't an infobox for this.)
+
 **2. Is it a photograph?** The bot reads the file's name, type and size
 (50 files to a request, from here or Commons):
 

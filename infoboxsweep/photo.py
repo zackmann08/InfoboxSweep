@@ -49,8 +49,10 @@ import re
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from .infobox import Verdict
-from .wikitext import strip_comments
+import mwparserfromhell
+
+from .infobox import Verdict, is_infobox_name
+from .wikitext import normalize_template_name, strip_comments
 
 __all__ = ['LeadImage', 'FileInfo', 'NOT_PHOTO_WORDS', 'NOT_PHOTO_PHRASES', 'MIN_SIZE',
            'photo_verdict', 'not_a_photo']
@@ -140,6 +142,14 @@ def fetches_wikidata_image(text: str) -> bool:
     return bool(_WIKIDATA_IMAGE_RE.search(strip_comments(text)))
 
 
+def infobox_calls_in(text: str) -> list[str]:
+    """The wikitext of each infobox called in text, outside other templates:
+    {{Infobox person|...}}, and so on (not {{Infobox designation list}})."""
+    return [str(template) for template in mwparserfromhell.parse(text).filter_templates(
+                recursive=False)
+            if is_infobox_name(normalize_template_name(template.name))]
+
+
 def photo_verdict(lead: LeadImage | None, info: FileInfo | None,
                   lead_text: str | None = None,
                   wikidata_images: Collection[str] = ()) -> Verdict:
@@ -152,12 +162,20 @@ def photo_verdict(lead: LeadImage | None, info: FileInfo | None,
     if lead is None:
         return Verdict(False, 'no lead image')
     link = f'[[:{lead.file}]]'
-    from_wikidata = False
-    if lead_text is not None and not named_in(lead.file, lead_text):
-        if not fetches_wikidata_image(lead_text) or lead.file not in wikidata_images:
+    from_wikidata = beside_infobox = False
+    if lead_text is not None:
+        named = named_in(lead.file, lead_text)
+        from_wikidata = (not named and fetches_wikidata_image(lead_text)
+                         and lead.file in wikidata_images)
+        if not named and not from_wikidata:
             return Verdict(False, f'the lead image, {link}, is not in the article\'s lead '
                                   'section itself: it comes from a template, such as a sidebar')
-        from_wikidata = True
+        # With an infobox, the subject's photo is the infobox's: a picture
+        # beside an infobox without one is often of something else.
+        boxes = infobox_calls_in(lead_text)
+        beside_infobox = bool(boxes) and not any(
+            named_in(lead.file, box) or (from_wikidata and fetches_wikidata_image(box))
+            for box in boxes)
     if info is None:
         return Verdict(False, review=f'the lead image, {link}, could not be found: is it '
                                      'still there?')
@@ -170,6 +188,9 @@ def photo_verdict(lead: LeadImage | None, info: FileInfo | None,
     if max(info.width, info.height) < MIN_SIZE:
         return Verdict(False, f'the lead image, {link}, is {info.width}×{info.height}: an '
                               'icon, not a photograph')
+    if beside_infobox:
+        return Verdict(False, review=f'the infobox has no image; the lead image, {link}, is a '
+                                     'separate picture beside it: is it of the subject?')
     if info.mime in MAYBE_PHOTO_MIMES:
         return Verdict(False, review=f'the lead image, {link}, is a {kind}: is it a photograph '
                                      'of the subject?')

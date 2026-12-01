@@ -95,7 +95,8 @@ def test_a_lead_image_named_in_the_lead_counts():
     lead = LeadImage('File:Ted Raicer 2019.jpg', True)
     for text in [TED_RAICER.replace('|image         =', '|image = Ted_Raicer_2019.jpg'),
                  TED_RAICER.replace('|image         =', '|image = [[File:Ted Raicer 2019.jpg]]'),
-                 '[[Image:ted Raicer  2019.jpg|thumb|Raicer]]\n' + TED_RAICER,
+                 # No infobox: a picture in the lead counts.
+                 "[[Image:ted Raicer  2019.jpg|thumb|Raicer]]\n'''Ted Raicer''' ...",
                  '{{Multiple image|image1=Ted Raicer 2019.jpg|image2=Other.jpg}}']:
         assert photo_verdict(lead, JPEG, text).found, text
     # Commented out, it isn't there.
@@ -139,3 +140,68 @@ def test_a_lead_image_from_wikidata_counts():
     # A sidebar's image is still a sidebar's.
     assert not photo_verdict(LeadImage('File:Kriegsspiel 1824.jpg', True), JPEG,
                              TED_RAICER).found
+
+
+# The leads of the three bad edits of the extended trial's Run 2, as they were
+# on 1 December 2026: an infobox without an image, and beside it a picture of
+# something else.
+BAUMANN = """{{Short description|German architect (1934–2019)}}
+{{Infobox architect
+| name                  = Horst H. Baumann
+| image                 =
+| image_size            = <!-- If image is smaller than 250px -->
+| birth_date            = {{birth date|1934|06|19|df=y}}
+| embedded              = <!-- For embedding other infoboxes in this infobox -->
+}}
+[[File:Laserscapenov.jpg|thumb|Laserscape Kassel]]
+
+'''Horst H. Baumann''' (19 June 1934 [[Aachen]] – 24 May 2019) was a German [[architect]].
+"""
+BROWN = """{{Short description|American soldier}}
+{{Infobox military person
+| name               = William Brown
+| birth_date         = {{birth date|1761|02|12}}
+| awards             = [[Badge of Military Merit]]
+}}
+[[Image:MeritBadge.jpg|200px|right|thumb|Badge of Military Merit]]
+'''William Brown''' (1759&ndash;1808) was a soldier for the [[Continental Army]].
+"""
+YUENGLING = """{{Short description|American businessman (1876-1963)}}
+{{Use mdy dates|date=June 2016}}
+{{Infobox person
+| image       =
+| name        = Frank D. Yuengling
+| caption     =
+}}
+
+[[File:FRANK D. YUENGLING MANSION.jpg|thumb|[[Frank D. Yuengling Mansion]], Pottsville]]
+
+'''Frank D. Yuengling''' (September 27, 1876 – January 29, 1963) was an American businessman.
+"""
+
+
+def test_a_picture_beside_an_infobox_without_one_goes_to_a_human():
+    for lead_text, file in [(BAUMANN, 'File:Laserscapenov.jpg'),
+                            (BROWN, 'File:MeritBadge.jpg'),
+                            (YUENGLING, 'File:FRANK D. YUENGLING MANSION.jpg')]:
+        found = photo_verdict(LeadImage(file, True), JPEG, lead_text)
+        assert not found.found, file
+        assert found.review == (f'the infobox has no image; the lead image, [[:{file}]], is a '
+                                'separate picture beside it: is it of the subject?')
+
+
+def test_the_infobox_image_counts():
+    filled = YUENGLING.replace('| image       =', '| image = Frank D Yuengling.jpg')
+    assert photo_verdict(LeadImage('File:Frank D Yuengling.jpg', True), JPEG, filled).found
+    # From Wikidata, in the infobox.
+    fetched = BAUMANN.replace('| image                 =', '| image = {{#statements:P18}}')
+    file = 'File:Horst Baumann 1990.jpg'
+    assert photo_verdict(LeadImage(file, True), JPEG, fetched, {file}).found
+    # Not a photograph at all: no photograph, not a human's job.
+    found = photo_verdict(LeadImage('File:Kassel map.jpg', True), JPEG,
+                          BAUMANN.replace('Laserscapenov.jpg', 'Kassel map.jpg'))
+    assert not found.found and found.review is None
+    # A designation list isn't an infobox: the picture beside it counts.
+    listed = ("{{Infobox designation list\n| designation1 = Listed building\n}}\n"
+              "[[File:Gosford House.jpg|thumb|Gosford House]]\n'''Gosford House''' ...")
+    assert photo_verdict(LeadImage('File:Gosford House.jpg', True), JPEG, listed).found
