@@ -418,10 +418,11 @@ def test_the_stop_file(tmp_path):
         return original(category)
     wiki.category_pages = pages
     report = bot.run()
-    assert report.stopped == 'manually stopped by the bot operator' and report.stopped_by_operator
+    assert report.stopped == 'stopped prematurely by the bot operator'
+    assert report.stopped_by_operator
     assert not stop.exists()
-    assert 'manually stopped by the bot operator at 2026-11-07' in wiki.report_page.text
-    assert 'manually stopped by the bot operator' in wiki.report_page.summaries[-1]
+    assert 'stopped prematurely by the bot operator at 2026-11-07' in wiki.report_page.text
+    assert 'stopped prematurely by the bot operator' in wiki.report_page.summaries[-1]
 
 
 def test_sigterm(tmp_path):

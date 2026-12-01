@@ -63,6 +63,13 @@ class Wiki:
     def has_right(self, right: str) -> bool:
         return bool(self.site.has_right(right))
 
+    def unthrottle_edits(self) -> None:
+        """Save pages from now on without put_throttle seconds between
+        saves: for the bot's last reports, when the run must stop quickly.
+        Pywikibot still waits when the wiki says to (maxlag, ratelimited)."""
+        throttle = self.site.throttle
+        throttle.writedelay = throttle.mindelay = 0
+
     # -- pages -------------------------------------------------------------
 
     def page(self, title: str, ns: int = 0) -> WikiPage:

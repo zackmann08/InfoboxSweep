@@ -92,7 +92,7 @@ class OperatorStopped(Stopped):
     SIGTERM (toolforge jobs delete)."""
 
 
-OPERATOR_STOP = 'manually stopped by the bot operator'
+OPERATOR_STOP = 'stopped prematurely by the bot operator'
 
 
 def _now() -> datetime:
@@ -150,6 +150,10 @@ class Bot:
             self.report.stopped = f'{type(error).__name__}: {error}'
             self.report.errors.append(('(the run)', self.report.stopped))
         self.report.finished = self.now()
+        if self.started_live and isinstance(self.stopped_by, OperatorStopped):
+            # Stopped by toolforge jobs delete, the job has about 30 seconds
+            # left: report without waiting put_throttle between saves.
+            self._unthrottle()
         if self.started_live:
             self._report_on_wiki(final=True, now=self.report.finished)
             self._log_edits(final=True)
@@ -173,6 +177,12 @@ class Bot:
             return signal.signal(signum, stop)
         except ValueError:
             return None
+
+    def _unthrottle(self) -> None:
+        try:
+            self.wiki.unthrottle_edits()
+        except Exception as error:   # noqa: BLE001 - the reports go anyway, more slowly
+            log.warning('Could not save without waiting between saves: %s', error)
 
     def _check_operator_stop(self) -> None:
         if self.stop_requested or (self.options.stop_file and self.options.stop_file.exists()):
@@ -288,6 +298,9 @@ class Bot:
             return len(titles)
         index = {title: i for i, title in enumerate(titles)}
         for talk, article in pairs:
+            # Before each page, not just each batch: toolforge jobs delete
+            # gives the job about 30 seconds before it's killed.
+            self._check_operator_stop()
             if self._limit_reached():
                 return index.get(talk.title(), 0)
             self._process_safely(talk, article, verdicts.get(article.title()))
@@ -456,6 +469,7 @@ class Bot:
         edit = Edit(title, article, removal.removed, summary,
                     unified_diff(title, removal.original, removal.text), found.evidence)
         if self.options.live:
+            self._check_operator_stop()
             self._check_run_page()
             talk.text = removal.text
             talk.save(summary=summary, minor=True, bot=True, quiet=True)

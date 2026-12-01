@@ -266,3 +266,45 @@ def test_a_non_free_photo_without_free_asked_for(tmp_path):
                  '{{WikiProject Biography|needs-photo=yes}}'):
         _, report = run(free_wiki(talk, free=False), tmp_path)
         assert len(report.edits) == 1 and report.reviews == [], talk
+
+
+def test_stopped_by_the_operator_mid_batch(tmp_path):
+    # As with "stop images", which runs toolforge jobs delete: the job gets
+    # SIGTERM, and about 30 seconds before it's killed.  The run stops at
+    # the next page, not the end of its batch of 50, and reports at once.
+    import os
+    import signal
+    wiki = trial_wiki(30)
+    wiki.report_page = FakePage('User:ExampleBot/ImageReport', 'Placeholder.')
+    wiki.add(wiki.report_page)
+    third = wiki.page('Talk:Building 02')
+    real = third.save
+
+    def save(**kwargs):
+        real(**kwargs)
+        os.kill(os.getpid(), signal.SIGTERM)   # arrives during the third edit
+    third.save = save
+    _, report = run(wiki, tmp_path, live=True, trial=True, edit_log=LOG, progress_minutes=0)
+    assert len(report.edits) == 3 and report.stopped_by_operator
+    assert wiki.unthrottled   # the last reports go without put_throttle
+    assert ('stopped prematurely by the bot operator at 2026-11-07'
+            in wiki.report_page.text)
+    assert 'stopped prematurely by the bot operator' in wiki.report_page.summaries[-1]
+    assert wiki.page(LOG).text.count('# [[Special:Diff/') == 3
+
+
+def test_unthrottle_failing_does_not_stop_the_reports(tmp_path):
+    wiki = trial_wiki(2)
+    stop = tmp_path / 'stop'
+
+    def broken():
+        raise RuntimeError('no throttle')
+    wiki.unthrottle_edits = broken
+    original = wiki.category_pages
+
+    def pages(category):
+        stop.write_text('')
+        return original(category)
+    wiki.category_pages = pages
+    _, report = run(wiki, tmp_path, live=True, trial=True, stop_file=stop, progress_minutes=0)
+    assert report.stopped_by_operator and report.wiki_report.startswith('saved to')

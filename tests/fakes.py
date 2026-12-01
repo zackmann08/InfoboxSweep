@@ -142,6 +142,7 @@ class FakeWiki:
         self.leads = {}          # article title -> LeadImage
         self.files = {}          # File:... -> FileInfo
         self.logged_in = False
+        self.unthrottled = False
         self.members = {}        # category -> [page titles]
         self.subcats = {}        # category -> [subcategory titles]
         self.transclusions = {}  # article title -> {Template:Infobox, ...}
@@ -183,6 +184,9 @@ class FakeWiki:
 
     def has_right(self, right):
         return right in self.rights
+
+    def unthrottle_edits(self):
+        self.unthrottled = True
 
     def page(self, title, ns=0):
         return self.pages.get(title) or FakePage(title, exists=False, wiki=self)

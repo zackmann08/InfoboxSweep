@@ -22,6 +22,17 @@
 #     stopibox
 #     stopimages --dry-run
 #
+# stop JOB stops any of these jobs by name, as they do: stop images,
+# stop needs-infobox, stop dry-images, or a scheduled one, ibox-daily,
+# needs-infobox-daily or images-daily (given --stop-file stop/<its name>).  Any other
+# job goes to the stop command that was there before, such as ZackBotPy's
+# (deploy/rundep.sh), so source this file after that one; with none, it's
+# deleted with toolforge jobs delete.  stop --now deletes a job at once: the
+# bot then has about 30 seconds, which it uses to finish its report.
+#
+#     stop images
+#     stop --now images
+#
 # INFOBOXSWEEP_DIR is where the bot is checked out (default: ~/InfoboxSweep),
 # INFOBOXSWEEP_IMAGE the image its virtual environment was built with
 # (default: python3.13), and INFOBOXSWEEP_STOP_WAIT how long the stop
@@ -41,6 +52,39 @@ stopibox() {
 
 stopimages() {
   _infoboxsweep_stop stopimages images "$@"
+}
+
+# Keep any stop command already defined (ZackBotPy's), for the jobs that
+# aren't InfoboxSweep's; only once, if this file is sourced again.
+if [ -z "${_INFOBOXSWEEP_STOP:-}" ] && declare -F stop > /dev/null; then
+  eval "_infoboxsweep_other_$(declare -f stop)"
+fi
+_INFOBOXSWEEP_STOP=1
+
+# stop [--now] JOB: stop an InfoboxSweep job cleanly, by its stop file, so it
+# still reports on the wiki; hand any other job, or --now, on.
+stop() {
+  local now=''
+  if [ "$1" = --now ]; then now=--now; shift; fi
+  if [ -z "$now" ] && [ $# -eq 1 ] \
+      && [[ $1 =~ ^(dry-)?(needs-infobox|images)$ || $1 =~ ^(ibox|needs-infobox|images)-daily$ ]]; then
+    if [[ $1 == dry-* ]]; then
+      _infoboxsweep_stop stop "${1#dry-}" --dry-run
+    else
+      _infoboxsweep_stop stop "$1"
+    fi
+    return
+  fi
+  if declare -F _infoboxsweep_other_stop > /dev/null; then
+    _infoboxsweep_other_stop $now "$@"
+    return
+  fi
+  if [ $# -ne 1 ] || [ -z "$1" ]; then
+    echo 'usage: stop [--now] JOB_NAME   (see: toolforge jobs list)' >&2
+    return 2
+  fi
+  echo "Deleting job $1"
+  toolforge jobs delete "$1"
 }
 
 # _infoboxsweep_run PROGRAM JOB [--dry-run] [options]: start the job running

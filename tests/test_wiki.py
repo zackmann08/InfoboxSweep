@@ -215,3 +215,12 @@ def test_redirect_targets():
     [(_, params)] = site.calls
     assert params['redirects'] == 1
     assert params['titles'] == 'Template:Film_infobox|Template:Use dmy dates'
+
+
+def test_unthrottle_edits():
+    class Throttle:
+        writedelay = mindelay = 10
+    site = StubSite()
+    site.throttle = Throttle()
+    Wiki(site).unthrottle_edits()
+    assert site.throttle.writedelay == 0 and site.throttle.mindelay == 0

@@ -435,9 +435,12 @@ run.
 - **Errors.** An error on one page is logged and reported, and the run
   carries on. The run stops after five failures in a row, or at the first
   error every save would hit (the bot blocked, the wiki read-only).
-- **Stopping cleanly.** `--stop-file PATH` or SIGTERM (`toolforge jobs
-  delete`) stops the run after its current batch, still reporting on the
-  wiki ("manually stopped by the bot operator").
+- **Stopping cleanly.** `--stop-file PATH`, or SIGTERM from `toolforge jobs
+  delete`, stops the run before its next page or edit, and it still reports
+  on the wiki: its row says "stopped prematurely by the bot operator at …",
+  and the edit log gets its edits. SIGTERM leaves the job about 30 seconds
+  before it's killed, so the bot then saves its last reports without
+  waiting `put_throttle` between them.
 - **Starting again** needs no checkpoint: talk pages the bot fixed leave the
   category, so a new run finds only the rest.
 
@@ -533,7 +536,15 @@ stopibox                         # stop "needs-infobox" cleanly, and wait until 
 runimages                        # photographs: the same, with imagesweep, as the job "images"
 runimages --dry-run --limit 500  # as "dry-images"
 stopimages                       # stop "images" cleanly
+
+stop images                      # the same, by the job's name
+stop needs-infobox               # or needs-infobox, dry-images, ibox-daily ...
+stop --now images                # toolforge jobs delete: the bot still reports, quickly
 ```
+
+`stop` stops InfoboxSweep's jobs by their stop files, cleanly. Any other job
+goes to the `stop` that was defined before, such as ZackBotPy's from its
+`deploy/rundep.sh`, so source `runibox.sh` after `rundep.sh` in `~/.bashrc`.
 
 Each job writes its log to `~/<job>.err` (`~/needs-infobox.err`, `~/images.err`) and
 its report to `~/InfoboxSweep/out/`. The two tasks can run at the same time:

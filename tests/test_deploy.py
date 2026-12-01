@@ -138,3 +138,54 @@ def test_jobs_example():
         task = {'venv/bin/infoboxsweep': INFOBOX, 'venv/bin/imagesweep': PHOTO}[program]
         cli._build_parser(task).parse_args(args)
         assert f'stop/{job["name"]}' in args
+
+
+OTHER_STOP = 'stop() { echo "other stop: $*"; }\n'
+
+
+def stop_script(toolforge, *args, before=''):
+    """Run stop, with runibox.sh sourced after before (such as another stop)."""
+    tmp_path, bin_dir, bot_dir = toolforge
+    script = before + f'source {shlex.quote(str(RUNIBOX))}; source {shlex.quote(str(RUNIBOX))}; ' \
+        'stop "$@"'
+    return subprocess.run(['bash', '-c', script, 'stop', *args], capture_output=True, text=True,
+                          env=_env(toolforge, INFOBOXSWEEP_STOP_WAIT='1'))
+
+
+@needs_bash
+@pytest.mark.parametrize(('job', 'name'), [('images', 'images'), ('needs-infobox', 'needs-infobox'),
+                                           ('dry-images', 'dry-images'),
+                                           ('ibox-daily', 'ibox-daily')])
+def test_stop_our_jobs_by_their_stop_files(toolforge, job, name):
+    tmp_path, _, bot_dir = toolforge
+    stop = bot_dir / 'stop' / name
+
+    def bot_stops():
+        for _ in range(100):
+            if stop.exists():
+                stop.unlink()
+                return
+            time.sleep(0.02)
+    thread = threading.Thread(target=bot_stops)
+    thread.start()
+    done = stop_script(toolforge, job, before=OTHER_STOP)
+    thread.join()
+    assert done.returncode == 0 and f'{name} has stopped' in done.stdout
+    assert not (tmp_path / 'toolforge.log').exists()
+
+
+@needs_bash
+def test_stop_hands_other_jobs_on(toolforge):
+    done = stop_script(toolforge, 'dep-infobox-foo', before=OTHER_STOP)
+    assert done.stdout == 'other stop: dep-infobox-foo\n'
+    done = stop_script(toolforge, '--now', 'images', before=OTHER_STOP)
+    assert done.stdout == 'other stop: --now images\n'
+
+
+@needs_bash
+def test_stop_without_another_stop(toolforge):
+    tmp_path, _, _ = toolforge
+    done = stop_script(toolforge, '--now', 'images')
+    assert done.returncode == 0 and _read(tmp_path / 'toolforge.log') == [
+        ['jobs', 'delete', 'images']]
+    assert stop_script(toolforge).returncode == 2

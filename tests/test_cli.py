@@ -101,7 +101,7 @@ def test_stopped_as_asked(wiki, capsys, tmp_path):
         return original(category)
     wiki.category_pages = pages
     assert cli.main(['run', '--stop-file', str(stop)]) == 0
-    assert 'Stopped, as asked: manually stopped by the bot operator' in capsys.readouterr().out
+    assert 'Stopped, as asked: stopped prematurely by the bot operator' in capsys.readouterr().out
 
 
 def test_check(wiki, capsys):
