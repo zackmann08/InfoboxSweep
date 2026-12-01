@@ -227,10 +227,16 @@ class FakeWiki:
         return {file: self.files[file] for file in files if file in self.files}
 
     def photo(self, article, file='File:Example building.jpg', *, free=True,
-              mime='image/jpeg', size=(3000, 2000)):
-        """Give an article a lead image."""
+              mime='image/jpeg', size=(3000, 2000), in_article=True):
+        """Give an article a lead image: one its infobox names, as on the
+        wiki, or, not in_article, one a template brings in, such as a
+        sidebar's."""
         self.leads[article] = LeadImage(file, free)
         self.files[file] = FileInfo(mime, *size)
+        page = self.pages.get(article)
+        if in_article and page is not None:
+            name = file.split(':', 1)[1]
+            page.text = f'{{{{Infobox person\n| image = {name}\n}}}}\n' + page.text
         return self
 
     def subcategories(self, category):

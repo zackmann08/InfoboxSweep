@@ -110,3 +110,12 @@ def test_an_infobox_built_on_infobox3cols(wiki):
     page = next(iter(wiki.load(['Len Capewell'])))
     found = INFOBOX.check(wiki, [page], ['Infobox requested'])['Len Capewell']
     assert found.found, found.review or found.evidence
+
+
+def test_a_sidebar_image_is_not_a_photograph(wiki):
+    # Ted Raicer's lead image comes from the {{Wargaming}} sidebar.
+    from infoboxsweep.tasks import PHOTO
+    pages = list(wiki.load(['Ted Raicer', 'Eiffel Tower']))
+    found = PHOTO.check(wiki, pages, ['Photo requested'])
+    assert not found['Ted Raicer'].found, found['Ted Raicer'].evidence
+    assert found['Eiffel Tower'].found, found['Eiffel Tower'].evidence

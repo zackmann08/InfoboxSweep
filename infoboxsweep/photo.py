@@ -13,6 +13,14 @@ article's **lead image**, and only from that:
    apps.  The bot reads it from the page's properties: ``page_image_free``
    for a free image, or failing that ``page_image`` for a non-free one.  An image further
    down the article never counts.  No lead image: no photograph.
+
+   PageImages also picks images that templates in the lead bring in, such
+   as a sidebar's ({{Wargaming}} on Ted Raicer, whose infobox has no
+   image).  So the lead image must be named in the lead section's own
+   wikitext: in the infobox's image parameter, a [[File:...]] link,
+   {{Multiple image}} and so on.  One that isn't came from a template, and
+   doesn't count: no photograph.  (Nor, so, does one an infobox fetches
+   from Wikidata, which leaves the request in place, on the safe side.)
 2. **Is it a photograph?**  Then it reads the file's type and size:
 
    - its name says it isn't one: ``map``, ``locator``, ``flag``, ``logo``,
@@ -40,6 +48,7 @@ import re
 from dataclasses import dataclass
 
 from .infobox import Verdict
+from .wikitext import strip_comments
 
 __all__ = ['LeadImage', 'FileInfo', 'NOT_PHOTO_WORDS', 'NOT_PHOTO_PHRASES', 'MIN_SIZE',
            'photo_verdict', 'not_a_photo']
@@ -93,12 +102,40 @@ def not_a_photo(file: str) -> str | None:
     return None
 
 
-def photo_verdict(lead: LeadImage | None, info: FileInfo | None) -> Verdict:
+def _named(text: str) -> str:
+    """text, or a file's name, for finding one in the other: comments gone,
+    underscores as spaces, whitespace collapsed."""
+    return ' '.join(strip_comments(text).replace('_', ' ').split())
+
+
+def named_in(file: str, text: str) -> bool:
+    """Whether the wikitext text names file (with File:), in any of the
+    ways it can be written: [[File:X.jpg]], [[Image:x.jpg]], | image = X_.jpg,
+    the first letter in either case."""
+    name = _named(file.split(':', 1)[-1])
+    if not name:
+        return False
+    body = _named(text)
+    for variant in {name, name[:1].lower() + name[1:]}:
+        # The whole name: after =, |, :, [ or a space, before |, ], }, < or the end.
+        pattern = r'(?:^|(?<=[\s=|:\[]))' + re.escape(variant) + r'(?=$|[\s|\]}<])'
+        if re.search(pattern, body):
+            return True
+    return False
+
+
+def photo_verdict(lead: LeadImage | None, info: FileInfo | None,
+                  lead_text: str | None = None) -> Verdict:
     """Whether an article whose lead image is lead, a file like info, has a
-    photograph of its subject."""
+    photograph of its subject.  lead_text, the wikitext of its lead section,
+    must name the file, if given: one that doesn't comes from a template,
+    such as a sidebar's image, not from the article."""
     if lead is None:
         return Verdict(False, 'no lead image')
     link = f'[[:{lead.file}]]'
+    if lead_text is not None and not named_in(lead.file, lead_text):
+        return Verdict(False, f'the lead image, {link}, is not in the article\'s lead section '
+                              'itself: it comes from a template, such as a sidebar')
     if info is None:
         return Verdict(False, review=f'the lead image, {link}, could not be found: is it '
                                      'still there?')

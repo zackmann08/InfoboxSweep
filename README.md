@@ -245,6 +245,16 @@ non-free one. That puts your rule of thumb into practice: an image further
 down the article never counts, and an article with no lead image has no
 photograph.
 
+**It must be the article's own.** The lead image is only counted if the
+lead section's own wikitext names it: in the infobox's `image =`, a
+`[[File:…]]` link, `{{Multiple image}}` and so on. The lead-image picker
+also takes images that templates in the lead bring in, such as a sidebar's:
+on Ted Raicer, whose infobox has no image, it took the `{{Wargaming}}`
+sidebar's picture. An image that isn't named in the lead comes from a
+template like that, and doesn't count: no photograph, and the request
+stands. (An infobox that fetches its photo from Wikidata doesn't name it
+either, so those requests stay too: the safe side.)
+
 **2. Is it a photograph?** The bot reads the file's name, type and size
 (50 files to a request, from here or Commons):
 

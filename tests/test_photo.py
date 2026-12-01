@@ -64,3 +64,54 @@ def test_a_non_free_photograph_counts_too():
     assert found.shown == '[[:File:John Doe 2010.jpg]]'
     # The other checks still apply to it.
     assert not photo_verdict(LeadImage('File:Acme logo.jpg', False), JPEG).found
+
+
+# Ted Raicer's lead section, as it was on 1 December 2026: an infobox with
+# no image, and {{Wargaming}}, a sidebar whose image, File:Kriegsspiel
+# 1824.jpg, MediaWiki took for the lead image.
+TED_RAICER = """{{Short description|Board game designer}}
+{{Use mdy dates|date=September 2021}}
+{{Infobox person
+|name          = Ted Raicer
+|image         =
+|caption       =
+|occupation    = [[Game designer]]
+|website       = }}
+
+'''Ted S. Raicer''' is a [[game designer]] who has worked on [[board game]]s.
+{{Wargaming}}
+"""
+
+
+def test_a_lead_image_from_a_sidebar_does_not_count():
+    found = photo_verdict(LeadImage('File:Kriegsspiel 1824.jpg', True), JPEG, TED_RAICER)
+    assert not found.found and found.review is None
+    assert found.evidence == ("the lead image, [[:File:Kriegsspiel 1824.jpg]], is not in the "
+                              "article's lead section itself: it comes from a template, such "
+                              "as a sidebar")
+
+
+def test_a_lead_image_named_in_the_lead_counts():
+    lead = LeadImage('File:Ted Raicer 2019.jpg', True)
+    for text in [TED_RAICER.replace('|image         =', '|image = Ted_Raicer_2019.jpg'),
+                 TED_RAICER.replace('|image         =', '|image = [[File:Ted Raicer 2019.jpg]]'),
+                 '[[Image:ted Raicer  2019.jpg|thumb|Raicer]]\n' + TED_RAICER,
+                 '{{Multiple image|image1=Ted Raicer 2019.jpg|image2=Other.jpg}}']:
+        assert photo_verdict(lead, JPEG, text).found, text
+    # Commented out, it isn't there.
+    hidden = TED_RAICER.replace('|image         =', '|image = <!-- Ted Raicer 2019.jpg -->')
+    assert not photo_verdict(lead, JPEG, hidden).found
+    # Without a lead section to check, as before.
+    assert photo_verdict(lead, JPEG).found
+
+
+def test_named_in():
+    from infoboxsweep.photo import named_in
+    assert named_in('File:A b.jpg', '| image = A_b.jpg')
+    assert named_in('File:A b.jpg', '[[file:a b.jpg]]')
+    assert named_in('File:A b.jpg', '|image=A b.jpg|caption=x')
+    assert named_in('File:A b.jpg', '{{Multiple image\n|image1=A b.jpg\n}}')
+    # A name inside a longer one isn't it.
+    assert not named_in('File:B.jpg', '| image = AB.jpg')
+    assert not named_in('File:A b.jpg', '| image = A b.jpg.png')
+    assert not named_in('File:', 'anything')

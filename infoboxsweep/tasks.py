@@ -97,14 +97,17 @@ def check_infoboxes(wiki: Wiki, articles: list[WikiPage],
 def check_photos(wiki: Wiki, articles: list[WikiPage],
                  ignore: Iterable[str]) -> dict[str, Verdict]:
     """Which articles have a photograph of their subject: by their lead
-    images and what those files are, in two requests a batch."""
+    images, named in their lead sections, and what those files are, in two
+    requests a batch."""
     titles = [article.title() for article in articles]
     leads = wiki.lead_images(titles) if titles else {}
     files = wiki.file_info(sorted({lead.file for lead in leads.values()})) if leads else {}
     found = {}
-    for title in titles:
+    for article in articles:
+        title = article.title()
         lead = leads.get(title)
-        found[title] = photo_verdict(lead, files.get(lead.file) if lead else None)
+        found[title] = photo_verdict(lead, files.get(lead.file) if lead else None,
+                                     lead_section(article.text))
     return found
 
 

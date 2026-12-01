@@ -373,3 +373,16 @@ def test_shuffle_takes_pages_from_across_the_tree(tmp_path):
     assert sorted(e.talk for e in report.edits) == sorted(straight + [
         f'Talk:Building {i:02}' for i in range(5, 40)])
     assert report.seed is not None
+
+
+def test_ted_raicer_is_left_alone(tmp_path):
+    # Special:Diff/1388946139: the request came off because of the
+    # {{Wargaming}} sidebar's image.  It now stays.
+    from tests.test_photo import TED_RAICER
+    wiki = FakeWiki()
+    wiki.add(FakePage('Ted Raicer', TED_RAICER),
+             FakePage('Talk:Ted Raicer', '{{WikiProject Biography|needs-photo=yes}}'))
+    wiki.photo('Ted Raicer', 'File:Kriegsspiel 1824.jpg', in_article=False)
+    wiki.tree(PHOTO_CATEGORY, pages=['Talk:Ted Raicer'])
+    _, report = run(wiki, tmp_path)
+    assert report.edits == [] and report.reviews == [] and report.unfulfilled == 1
