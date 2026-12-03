@@ -409,9 +409,14 @@ Updated 2026-11-04 09:41 (UTC), by the run that started 2026-11-04 05:17. 17 pag
 - **The review list is the current run's.** A run clears the "Needs manual
   review" section as it starts, then lists the pages it leaves for a human
   as it finds them, with each progress report ("so far") and at the end.
-  Earlier runs' lists are gone; each run's row on the table keeps its count,
-  and its local report the full list. At most 2,000 are shown on the page.
-  Errors are listed with the pages for review.
+  Earlier runs' lists are gone from the page, but each run's row keeps them:
+  once a run has finished, its "Manual review" count links to the revision
+  of the page with its own list, `[[Special:PermanentLink/…#Needs manual
+  review|17]]`. The bot saves its final report, then makes a second, small
+  edit, to the row only, to link the revision it has just saved. (While a
+  run is going, the count links to the section on the page, which is that
+  run's list.) Its local report has the full list too. At most 2,000 are
+  shown on the page. Errors are listed with the pages for review.
 - **Rows.** Each row's hidden `data-run` says which run it is, so a run
   updates its own. New runs go at the top. The table keeps the 100 newest.
 - **Runs that died.** A run whose job was killed can't finish its row, which

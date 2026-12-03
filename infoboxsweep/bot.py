@@ -134,6 +134,7 @@ class Bot:
         self.stop_requested = False   # SIGTERM
         self.failures = 0
         self.logged = 0   # how many of report.edits the edit log has
+        self.saved_revisions: dict[str, int] = {}   # each of the bot's pages, as last saved
         self.log_heading: str | None = None   # this run's section of the edit log, once made
 
     def run(self) -> Report:
@@ -635,6 +636,26 @@ class Bot:
                    + f'{len(self.report.edits):,} changed'
                    + ('' if final else ' so far'))
         self.report.wiki_report = self._save_bot_page(report_page, text, summary, final)
+        if final and (self.report.reviews or self.report.errors):
+            self._link_review_list(report_page, now=now, result=result)
+
+    def _link_review_list(self, report_page: str, *, now: datetime,
+                          result: str | None) -> None:
+        """Point the finished run's count of pages for manual review at the
+        revision of the report page that has its list, with
+        Special:PermanentLink: the next run clears the list, so a link to
+        the section would show that run's.  The revision is only known once
+        it's saved, so this is an edit of its own, to the row only."""
+        revid = self.saved_revisions.get(report_page)
+        if not revid:
+            return
+        link = f'Special:PermanentLink/{revid}#Needs manual review'
+        row = run_row(self.report, now=now, result=result, review_link=link)
+        self._save_bot_page(
+            report_page,
+            lambda old: updated_page(old, row, review=None, header=self._header(),
+                                     intro=self._intro()),
+            'Linking the run\'s list of pages for manual review to its revision', True)
 
     def _review_entries(self) -> dict[str, tuple[str, str]]:
         """{page: (article, why)} for the pages to list for a human: those
@@ -680,6 +701,7 @@ class Bot:
                 current = page.text if page.exists() else None
                 new = make_text(current)
                 if new == current:
+                    self._note_revision(title, page)
                     return f'{title} already up to date'
                 page.text = new
                 page.save(summary=summary if isinstance(summary, str) else summary(),
@@ -696,8 +718,15 @@ class Bot:
                     log.warning('Could not save %s: %s: %s', title, type(error).__name__, error)
                 return f'not saved to {title}: {type(error).__name__}'
             log.info('Saved %s', title)
+            self._note_revision(title, page)
             return f'saved to {title}'
         raise AssertionError('unreachable')   # pragma: no cover
+
+    def _note_revision(self, title: str, page: WikiPage) -> None:
+        """Note title's revision as the bot last saved it, or found it."""
+        revid = _revision(page)
+        if revid:
+            self.saved_revisions[title] = revid
 
 
 def _revision(page: WikiPage) -> int | None:

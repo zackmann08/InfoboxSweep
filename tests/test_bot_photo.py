@@ -78,7 +78,8 @@ def test_live_run(tmp_path):
     assert page.title() == 'User:ExampleBot/ImageReport'
     assert "task removing photograph requests" in page.text
     assert '[[:Category:Wikipedia requested photographs]]' in page.text
-    assert '|| 3 || 7 || 7 || 2 || [[#Needs manual review|3]] || finished' in page.text
+    assert ('|| 3 || 7 || 7 || 2 || [[Special:PermanentLink/'
+            in page.text and '#Needs manual review|3]] || finished' in page.text)
     assert sorted(review_lines(page.text)) == ['Category:Ohio', 'Talk:Interior', 'Talk:Logo PNG']
     assert wiki.page('User:ExampleBot/InfoboxReport').saved == []
 

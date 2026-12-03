@@ -49,7 +49,7 @@ from .report import Report
 
 __all__ = ['MARKER', 'MAX_ROWS', 'MAX_REVIEWS', 'REVIEW_START', 'REVIEW_END', 'updated_page',
            'run_row', 'run_id', 'duration', 'mark_interrupted', 'review_section',
-           'review_starting', 'review_lines', 'next_section', 'add_to_section']
+           'review_starting', 'review_lines', 'REVIEW_ANCHOR', 'next_section', 'add_to_section']
 
 MARKER = '<!-- InfoboxSweep: new runs go below this line -->'
 REVIEW_START = '<!-- InfoboxSweep review start -->'
@@ -166,11 +166,16 @@ def run_id(report: Report) -> str:
     return f'{report.started:%Y%m%dT%H%M%S.%f}'
 
 
+REVIEW_ANCHOR = '#Needs manual review'
+
+
 def run_row(report: Report, *, now: datetime | None = None, result: str | None = None,
-            starting: bool = False) -> str:
+            starting: bool = False, review_link: str = REVIEW_ANCHOR) -> str:
     """A run's row in the table.  A run that hasn't finished yet is shown as
     running, as of now, or as just started, if starting.  result, if given,
-    says how the run ended."""
+    says how the run ended.  The count of pages for manual review links to
+    review_link: the section on the page, or, once the run has finished, the
+    revision with its list."""
     def count(n: int | None) -> str:
         return '—' if n is None else f'{n:,}'
 
@@ -189,7 +194,7 @@ def run_row(report: Report, *, now: datetime | None = None, result: str | None =
     reviews = len(report.reviews) + len(report.errors)
     cells = [_when(report.started), ended, duration(elapsed), count(report.categories),
              count(report.found), count(report.checked), count(len(report.edits)),
-             f'[[#Needs manual review|{reviews:,}]]' if reviews else '0', result]
+             f'[[{review_link}|{reviews:,}]]' if reviews else '0', result]
     return f'|- data-run="{run_id(report)}"\n| ' + ' || '.join(cells) + '\n'
 
 

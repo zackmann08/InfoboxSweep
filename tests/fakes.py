@@ -70,6 +70,7 @@ class FakePage:
         self._broken = broken
         self.wiki = wiki
         self.saved = []       # the text of each save
+        self.revisions = []   # the revision id of each save
         self.summaries = []   # the summary of each save
         self.latest_revision = Revision(datetime(2026, 11, 7, 4, 58, tzinfo=UTC), 'Example')
 
@@ -117,6 +118,7 @@ class FakePage:
             raise self._save_errors.pop(0)
         self._exists = True
         self.latest_revision_id = next(REVIDS)
+        self.revisions.append(self.latest_revision_id)
         self.saved.append(self.text)
         self.summaries.append(summary)
         if self.wiki is not None:

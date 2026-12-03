@@ -181,16 +181,23 @@ def test_live_run(tmp_path):
         'has an infobox ([[Wikipedia:Bots/Requests_for_approval/ZackBot_10|ZackBot 10]] - '
         '[[User talk:ExampleBot|report false positive]])']
     assert report.edits[0].saved
-    # The report page: when the run started, after the walk, and at the end.
+    # The report page: when the run started, after the walk, at the end, and
+    # to link the review count to the revision with the run's list.
     page = wiki.report_page
-    assert len(page.saved) == 3
+    assert len(page.saved) == 4
     assert page.summaries[0] == 'Starting a run'
     assert page.saved[0].count('|| started') == 1 and REVIEW_START in page.saved[0]
     assert '|| 2 || 3 || 0 || 0 || 0 || running' in page.saved[1]
     assert page.summaries[2] == 'Report of a run: 3 talk pages checked, 1 changed'
     final = page.text
+    report_revision = page.revisions[2]   # the report's save: the list as the run left it
+    assert '|| 2 || 3 || 3 || 1 || [[#Needs manual review|1]] || finished' in page.saved[2]
     assert ('| 2026-11-07 12:00 || 2026-11-07 12:0' in final
-            and '|| 2 || 3 || 3 || 1 || [[#Needs manual review|1]] || finished' in final)
+            and f'|| 2 || 3 || 3 || 1 || [[Special:PermanentLink/{report_revision}'
+                '#Needs manual review|1]] || finished' in final)
+    assert page.summaries[3] == "Linking the run's list of pages for manual review to its revision"
+    # Only the row changed: the list is the same.
+    assert review_lines(final) == review_lines(page.saved[2])
     assert review_lines(final) == {
         'Talk:Gone': '| [[:Talk:Gone]] || [[Gone]] || <nowiki>the article does not exist</nowiki>'}
     assert 'Updated 2026-11-07' in final and '1 page needs manual review.' in final
@@ -393,7 +400,7 @@ def test_an_edit_conflict_is_tried_again(tmp_path):
     wiki = film_wiki()
     wiki.report_page._save_errors = [EditConflictError()]
     _, report = run(wiki, tmp_path, live=True, progress_minutes=0)
-    assert len(wiki.report_page.saved) == 3 and not report.errors
+    assert len(wiki.report_page.saved) == 4 and not report.errors
 
 
 def test_a_report_with_nothing_new_is_not_saved(tmp_path):
@@ -572,3 +579,34 @@ def test_the_law_category_is_always_left_out(tmp_path):
     # And others, for one run.
     _, report = run(wiki, tmp_path, exclude=(FILM_CATEGORY,))
     assert report.edits == [] and report.excluded_pages == 3
+
+
+def test_an_old_runs_review_count_keeps_pointing_at_its_own_list(tmp_path):
+    wiki = film_wiki()   # Talk:Gone needs review
+    run(wiki, tmp_path, live=True, progress_minutes=0)
+    page = wiki.report_page
+    first_list = page.revisions[2]
+    # The next run clears the list, and makes its own.
+    wiki.pages['Talk:Gone']._exists = False
+    run(wiki, tmp_path, clock=Clock(start=START + timedelta(hours=1)), live=True,
+        progress_minutes=0)
+    rows = [line for line in page.text.split('\n') if line.startswith('| 2026-')]
+    assert len(rows) == 2
+    assert f'[[Special:PermanentLink/{first_list}#Needs manual review|1]]' in rows[1]
+    assert review_lines(page.text) == {}
+    assert 'Talk:Gone' in review_lines(page.saved[2])   # the revision linked to
+
+
+def test_no_link_edit_without_pages_for_review(tmp_path):
+    wiki = FakeWiki().request('Example', INFOBOX_ARTICLE, FILM_TALK)
+    run(wiki, tmp_path, live=True, progress_minutes=0)
+    assert len(wiki.report_page.saved) == 3   # started, after the walk, at the end
+    assert 'PermanentLink' not in wiki.report_page.text
+
+
+def test_no_link_without_the_revision(tmp_path):
+    wiki = film_wiki()
+    bot = Bot(wiki, options(tmp_path, live=True, progress_minutes=0), now=Clock())
+    bot.report.account = 'ExampleBot'
+    bot._link_review_list('User:ExampleBot/InfoboxReport', now=START, result=None)
+    assert wiki.report_page.saved == []
