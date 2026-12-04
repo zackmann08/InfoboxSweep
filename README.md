@@ -164,11 +164,15 @@ page alone and lists it for manual review. Dry runs do this check too.
 Edit summaries say what was removed and why, and link the bot's approval:
 
 ```wikitext
-Removing infobox request (needs-infobox=yes from {{WikiProject Film}}): [[Example]] has an infobox ([[Wikipedia:Bots/Requests_for_approval/ZackBot_10|ZackBot 10]] - [[User talk:ZackBot|report false positive]])
+Removing infobox request (needs-infobox=yes from {{WikiProject Film}}): [[Example]] has an infobox ([[Wikipedia:Bots/Requests_for_approval/ZackBot_10|ZackBot 10]] - [[User:ZackBot/InfoboxReport#False_positives|false positive?]])
 ```
 
-Every summary ends with a link to the task's approval and one for reporting
-a false positive, which goes to the bot account's talk page.
+Every summary ends with a link to the task's approval, and "false positive?",
+a link to the False positives section of the task's report page:
+User:ZackBot/InfoboxReport#False_positives, or
+User:ZackBot/ImageReport#False_positives for `imagesweep` (or that of
+`--report-page`). The bot doesn't make that section: add it to each report
+page by hand, below the bot's sections.
 
 ### Articles that are redirects
 
@@ -181,7 +185,7 @@ and MediaWiki must say the talk page leaves the request categories. The
 edit summary says where the article redirects:
 
 ```wikitext
-Removing infobox request (needs-infobox=yes from {{WikiProject Film}}): [[Felubakshi]] is a redirect to [[Phulbari]] ([[Wikipedia:Bots/Requests_for_approval/ZackBot_10|ZackBot 10]] - [[User talk:ZackBot|report false positive]])
+Removing infobox request (needs-infobox=yes from {{WikiProject Film}}): [[Felubakshi]] is a redirect to [[Phulbari]] ([[Wikipedia:Bots/Requests_for_approval/ZackBot_10|ZackBot 10]] - [[User:ZackBot/InfoboxReport#False_positives|false positive?]])
 ```
 
 The local report counts these separately ("article is a redirect").
@@ -353,7 +357,7 @@ it would leave every photograph request category. The edit summary names
 the photo:
 
 ```wikitext
-Removing photograph request ({{Photo requested}}): [[Ohio Statehouse]] has a photograph, [[:File:Ohio Statehouse.jpg]] ([[Wikipedia:Bots/Requests_for_approval/ZackBot_15|ZackBot 15]] - [[User talk:ZackBot|report false positive]])
+Removing photograph request ({{Photo requested}}): [[Ohio Statehouse]] has a photograph, [[:File:Ohio Statehouse.jpg]] ([[Wikipedia:Bots/Requests_for_approval/ZackBot_15|ZackBot 15]] - [[User:ZackBot/ImageReport#False_positives|false positive?]])
 ```
 
 ### Its report page

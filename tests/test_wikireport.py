@@ -206,3 +206,15 @@ def test_next_section_and_add_to_section():
         '# a\n', '# a\n# c\n')
     assert add_to_section(None, 'Run 1', '# x') == '== Run 1 ==\n# x\n'
     assert add_to_section('Intro', 'Run 1', '# x') == 'Intro\n\n== Run 1 ==\n# x\n'
+
+
+def test_a_false_positives_section_added_by_hand_is_kept():
+    # The edit summaries' "false positive?" links to it.
+    added = '\n== False positives ==\nReport them here.\n* [[Talk:A]] ~~~~\n'
+    for old in (page() + added,
+                page().replace('== Needs manual review ==', added.strip() + '\n\n'
+                               '== Needs manual review ==')):
+        text = updated_page(old, '|- data-run="x"\n| X\n', review='New list.', header='',
+                            intro='')
+        assert '== False positives ==\nReport them here.\n* [[Talk:A]] ~~~~\n' in text
+        assert text.count('== Needs manual review ==') == 1 and 'New list.' in text

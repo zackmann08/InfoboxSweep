@@ -72,7 +72,7 @@ def test_live_run(tmp_path):
         'Removing photograph request ({{Image requested}}): [[Statehouse]] has a photograph, '
         '[[:File:Ohio Statehouse.jpg]] '
         '([[Wikipedia:Bots/Requests_for_approval/ZackBot_15|ZackBot 15]] - '
-        '[[User talk:ExampleBot|report false positive]])']
+        '[[User:ExampleBot/ImageReport#False_positives|false positive?]])']
     # Reported on its own page, not the infobox task's.
     page = wiki.report_page
     assert page.title() == 'User:ExampleBot/ImageReport'

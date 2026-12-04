@@ -179,7 +179,7 @@ def test_live_run(tmp_path):
     assert talk.summaries == [
         'Removing infobox request (needs-infobox=yes from {{WikiProject Film}}): [[Example]] '
         'has an infobox ([[Wikipedia:Bots/Requests_for_approval/ZackBot_10|ZackBot 10]] - '
-        '[[User talk:ExampleBot|report false positive]])']
+        '[[User:ExampleBot/InfoboxReport#False_positives|false positive?]])']
     assert report.edits[0].saved
     # The report page: when the run started, after the walk, at the end, and
     # to link the review count to the revision with the run's list.
@@ -482,13 +482,13 @@ def test_edit_summary():
     assert edit_summary('Foo', ['{{Infobox requested}}']) == (
         'Removing infobox request ({{Infobox requested}}): [[Foo]] has an infobox '
         '([[Wikipedia:Bots/Requests_for_approval/ZackBot_10|ZackBot 10]] - '
-        '[[User talk:ZackBot|report false positive]])')
+        '[[User:ZackBot/InfoboxReport#False_positives|false positive?]])')
     assert edit_summary('Foo', ['{{Infobox requested}}'], brfa='') == (
         'Removing infobox request ({{Infobox requested}}): [[Foo]] has an infobox '
-        '([[User talk:ZackBot|report false positive]])')
+        '([[User:ZackBot/InfoboxReport#False_positives|false positive?]])')
     assert edit_summary('Foo', ['x'], 'thanks', brfa='', trial=True, account='OtherBot') == (
         'BRFA trial: Removing infobox request (x): [[Foo]] has an infobox '
-        '([[User talk:OtherBot|report false positive]]) thanks')
+        '([[User:OtherBot/InfoboxReport#False_positives|false positive?]]) thanks')
     long = edit_summary('Foo', [f'needs-infobox=yes from {{{{WikiProject {i}}}}}'
                                 for i in range(40)])
     assert len(long) <= 400 and '; …)' in long
@@ -533,7 +533,7 @@ def test_the_article_is_a_redirect(tmp_path):
     assert wiki.page('Talk:Felubakshi').summaries == [
         'Removing infobox request (needs-infobox=yes from {{WikiProject Film}}): [[Felubakshi]] '
         'is a redirect to [[Phulbari]] ([[Wikipedia:Bots/Requests_for_approval/ZackBot_10|'
-        'ZackBot 10]] - [[User talk:ExampleBot|report false positive]])']
+        'ZackBot 10]] - [[User:ExampleBot/InfoboxReport#False_positives|false positive?]])']
     assert 'article is a redirect: 1' in report.text()
 
 
