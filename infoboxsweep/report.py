@@ -57,6 +57,8 @@ class Report:
     wiki_report: str | None = None   # whether the report page on the wiki was saved
     wiki_log: str | None = None      # whether the edit log on the wiki was saved
     stopped_by_operator: bool = False
+    # {page: (its article's lead image, free)}, for the review page's thumbnails.
+    images: dict[str, tuple[str, bool]] = field(default_factory=dict)
 
     def skip(self, title: str, reason: str) -> None:
         self.skipped.append((title, reason))

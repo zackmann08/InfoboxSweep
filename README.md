@@ -327,6 +327,31 @@ any article.
 icon, or there's none, the request still stands: the page is counted, not
 changed and not listed.
 
+### Strict mode (`--strict`)
+
+`imagesweep run --strict` leaves more to a human. It isn't the default.
+
+- **Events.** An article whose title starts with a year ("2019 West Pokot
+  landslide", "2022 FAI Women's Cup final") always goes to review: a
+  photograph is as often of a venue, or of something like the event, as of
+  the event itself.
+- **Biographies,** by the talk page (as above) or by Wikidata (the subject
+  is a human, P31 Q5): the request comes off only if the lead photograph is
+  the subject's own Wikidata image (P18), and its file name or caption
+  doesn't say it's of a thing. Otherwise it goes to review ("… isn't Doc
+  Kauffman's Wikidata image (strict mode) …").
+- Everything else is as without it.
+
+Measured on the 650 edits of the trials, of which 38 were marked bad or
+doubtful:
+
+| | Edits made | Bad or doubtful still made | Others sent to review |
+|---|---|---|---|
+| Default | 594 | 11 | 29 |
+| `--strict` | 457 | 1 | 156 |
+
+`imagesweep check --strict "Title"` shows what a strict run would decide.
+
 ### Requests for something particular
 
 Some requests aren't for just any photo. Kurt Cobain's talk page has
@@ -394,6 +419,11 @@ finished at the end (started, finished, duration, categories, talk pages
 found, checked, changed, manual review, result), and a "Needs manual
 review" list of pages and errors.
 
+
+**Thumbnails.** ImageReport's "Needs manual review" table has an Image
+column, with an 80px thumbnail of each page's lead image, so most can be
+judged at a glance. A non-free image is only linked ("non-free image"), as
+non-free images may only be shown in articles (WP:NFCC#9).
 ## The report page on Wikipedia
 
 Every live run keeps a row about itself on
@@ -668,6 +698,7 @@ Options for `run`:
 | `--progress-minutes N` | How often a live run updates the report page as it goes. Default: 30. `0`: only at the start, after the walk, and at the end. |
 | `--brfa TITLE` | The bot approval linked from every edit summary. `""` leaves the link out. |
 | `--edit-log TITLE` | In a live run, add a line for each edit, `# [[Special:Diff/N]] - [[Article]]/[[Talk:Article]]`, to the end of this page, for a BRFA trial (see [BRFA trials and the edit log](#brfa-trials-and-the-edit-log)). |
+| `--strict` | `imagesweep`: events always go to review, and a biography's photo must be its subject's Wikidata image (see [Strict mode](#strict-mode---strict)). Off unless given. |
 | `--shuffle` | Go through the pages in a random order, so a run limited by `--max-edits` or `--limit` takes them from across the tree. The local report gives the seed. |
 | `--seed N` | The seed for `--shuffle`, to go through the pages in the same order as an earlier run. |
 | `--log-section NAME` | With `--edit-log`, put this run's edits in a section of their own, `== NAME ==`; `{n}` in NAME is the next number after the page's sections of that name, as in `"Extended trial - Run {n}"`. |

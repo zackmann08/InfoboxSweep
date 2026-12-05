@@ -304,3 +304,15 @@ def test_check_a_biography_whose_photo_does_not_name_its_subject(monkeypatch, ca
                         'article is a biography, but its lead image, [[:File:Pabellón del '
                         'Automóvil.jpg]], is by its file name or caption of something else, '
                         'not Francisco Almenar: is it a photograph of Francisco Almenar?\n')
+
+
+def test_check_strict(monkeypatch, capsys):
+    from tests.test_bot_photo import strict_wiki
+    wiki = strict_wiki()
+    monkeypatch.setattr(cli, '_connect', lambda args: wiki)
+    assert cli.images_main(['check', 'Doc Kauffman']) == 0
+    assert 'Talk:Doc Kauffman: {{Photo requested}}' in capsys.readouterr().out
+    assert cli.images_main(['check', '--strict', 'Doc Kauffman']) == 0
+    assert "isn't Doc Kauffman's Wikidata image (strict mode)" in capsys.readouterr().out
+    assert cli.images_main(['run', '--strict']) == 0
+    assert '2 for manual review' in capsys.readouterr().out

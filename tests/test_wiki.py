@@ -240,3 +240,17 @@ def test_wikidata_images():
         'Q1': {'File:Vivienne Anderson.jpg'}, 'Q2': set()}
     [(_, params)] = repo.calls
     assert params == {'action': 'wbgetentities', 'props': 'claims', 'ids': 'Q1|Q2'}
+
+
+def test_wikidata_humans():
+    repo = StubSite()
+    repo.responses = [{'entities': {
+        'Q1': {'claims': {'P31': [{'mainsnak': {'datavalue': {'value': {'id': 'Q5'}}}}]}},
+        'Q2': {'claims': {'P31': [{'mainsnak': {'datavalue': {'value': {'id': 'Q41176'}}}},
+                                  {'mainsnak': {'snaktype': 'somevalue'}}]}},
+        'Q3': {'claims': {'P31': [{'mainsnak': {'datavalue': {'value': 'odd'}}}]}}}}]
+    site = StubSite()
+    site.data_repository = lambda: repo
+    wiki = Wiki(site)
+    wiki.wikidata_images(['Q1', 'Q2', 'Q3'])
+    assert wiki.humans == {'Q1'}

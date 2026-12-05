@@ -284,9 +284,26 @@ def review_lines(text: str | None) -> dict[str, str]:
             if (m := _REVIEW_ROW_RE.match(line))}
 
 
-def _review_line(title: str, article: str, why: str) -> str:
+THUMBNAIL = '80px'
+
+
+def thumbnail(image: tuple[str, bool] | None) -> str:
+    """The review table's Image cell, for (file, free): a small thumbnail of a
+    free image; a link to a non-free one, as non-free images may only be
+    shown in articles (WP:NFCC#9); '—' for none."""
+    if image is None:
+        return '—'
+    file, free = image
+    return f'[[{file}|{THUMBNAIL}]]' if free else f'[[:{file}|non-free image]]'
+
+
+def _review_line(title: str, article: str, why: str, *, with_image: bool = False,
+                 image: tuple[str, bool] | None = None) -> str:
+    """A page's row in the review table; with an Image cell, with_image."""
     link = f'[[{article}]]' if article else '—'
-    return f'| [[:{title}]] || {link} || <nowiki>{why.replace("<", "&lt;")}</nowiki>'
+    cell = f'{thumbnail(image)} || ' if with_image else ''
+    return (f'| [[:{title}]] || {link} || {cell}'
+            f'<nowiki>{why.replace("<", "&lt;")}</nowiki>')
 
 
 def review_starting(started: datetime) -> str:
@@ -297,11 +314,15 @@ def review_starting(started: datetime) -> str:
 
 
 def review_section(*, found: Mapping[str, tuple[str, str]], when: datetime,
-                   started: datetime, final: bool = True) -> str:
+                   started: datetime, final: bool = True,
+                   images: Mapping[str, tuple[str, bool]] | None = None) -> str:
     """The review section's contents: the pages this run has left for a
     human, found is {page: (article, why)}, and nothing from earlier runs,
-    each of which starts the list afresh.  Not final: so far."""
-    lines = {title: _review_line(title, article, why)
+    each of which starts the list afresh.  Not final: so far.  With images,
+    {page: (its article's lead image, whether it's free)}, the table has an
+    Image column, with a thumbnail of each, to judge it at a glance."""
+    lines = {title: _review_line(title, article, why, with_image=images is not None,
+                                 image=(images or {}).get(title))
              for title, (article, why) in found.items()}
     count = len(lines)
     need = 'need' if final else 'need, so far,'
@@ -313,7 +334,9 @@ def review_section(*, found: Mapping[str, tuple[str, str]], when: datetime,
     if not lines:
         return text
     shown = sorted(lines)[:MAX_REVIEWS]
-    table = ('{| class="wikitable sortable"\n! Page !! Article !! Why\n'
+    headings = '! Page !! Article !! Why' if images is None else (
+        '! Page !! Article !! Image !! Why')
+    table = ('{| class="wikitable sortable"\n' + headings + '\n'
              + ''.join(f'|-\n{lines[title]}\n' for title in shown) + '|}')
     more = (f"\nThe first {MAX_REVIEWS:,} are listed; the bot's local report has the rest."
             if count > MAX_REVIEWS else '')

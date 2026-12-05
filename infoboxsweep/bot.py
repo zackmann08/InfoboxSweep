@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from .infobox import Verdict, lead_section
-from .photo import doubt_about_subject, is_biography
+from .photo import subject_doubt
 from .report import Edit, Report, unified_diff
 from .request import Removal, remove_requests, topics_of
 from .tasks import INFOBOX, Task
@@ -84,6 +84,7 @@ class Options:
     log_section: str | None = None          # in a section of its own, {n} the next number
     shuffle: bool = False                   # go through the tree's pages in a random order
     seed: int | None = None                 # for the shuffle; default: a random one
+    strict: bool = False                    # photographs: events and biographies stricter
 
 
 class Stopped(Exception):
@@ -385,6 +386,8 @@ class Bot:
             self._redirected(talk, article)
             return
         assert found is not None
+        if found.image:
+            self.report.images[title] = (found.image, found.free)
         if found.review:
             self.report.review(title, name, found.review)
             return
@@ -407,14 +410,25 @@ class Bot:
                                'but the request asks for a free one: '
                                + '; '.join(removal.wants_free))
             return
-        doubt = (doubt_about_subject(name, found.image, lead_section(article.text),
-                                     found.wikidata_image)
-                 if task.subject_named and found.image
-                 and is_biography(talk.text, self.request_names) else None)
+        doubt = self._doubt_about_subject(talk, article, found)
         if doubt:
             self.report.review(title, name, doubt)
             return
         self._take_off(talk, name, removal, found, f'has {task.thing}')
+
+    def _doubt_about_subject(self, talk: WikiPage, article: WikiPage,
+                             found: Verdict) -> str | None:
+        """For the photograph task, why its photograph may not be of the
+        article's subject, or None: see infoboxsweep.photo.  In strict mode
+        (--strict), stricter: an event's photograph goes to a human, and a
+        biography's must be its subject's Wikidata image, Wikidata saying
+        too which articles are about people."""
+        if not self.task.subject_named or not found.image:
+            return None
+        return subject_doubt(article.title(), found.image, lead_section(article.text),
+                             talk_text=talk.text, request_names=self.request_names,
+                             human=found.human, wikidata_image=found.wikidata_image,
+                             strict=self.options.strict)
 
     def _redirected(self, talk: WikiPage, article: WikiPage) -> None:
         """The article is a redirect: there's no article to have an infobox
@@ -633,7 +647,8 @@ class Bot:
 
         def text(old: str | None) -> str:
             review = None if stop is not None else review_section(
-                found=found, when=now, started=self.report.started, final=final)
+                found=found, when=now, started=self.report.started, final=final,
+                images=self.report.images if self.task.thumbnails else None)
             return updated_page(old, row, review=review, header=self._header(),
                                 intro=self._intro())
 

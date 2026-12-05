@@ -49,6 +49,7 @@ class Wiki:
 
     def __init__(self, site: Any) -> None:
         self.site = site
+        self.humans: set[str] = set()   # Wikidata items found to be humans
 
     # -- the account -------------------------------------------------------
 
@@ -191,7 +192,8 @@ class Wiki:
 
     def wikidata_images(self, items: list[str]) -> dict[str, set[str]]:
         """{item: its images, with File:} for Wikidata items such as Q42: the
-        values of their P18 (image) statements, BATCH to a request."""
+        values of their P18 (image) statements, BATCH to a request.  Items
+        that are humans (P31 Q5) are noted in self.humans too."""
         repo = self.site.data_repository()
         found: dict[str, set[str]] = {}
         for start in range(0, len(items), BATCH):
@@ -204,6 +206,11 @@ class Wiki:
                     if isinstance(value, str):
                         names.add('File:' + value.replace('_', ' '))
                 found[item] = names
+                if any(claim.get('mainsnak', {}).get('datavalue', {}).get('value', {}).get('id')
+                       == 'Q5' for claim in entity.get('claims', {}).get('P31', [])
+                       if isinstance(claim.get('mainsnak', {}).get('datavalue', {})
+                                     .get('value'), dict)):
+                    self.humans.add(item)
         return found
 
     def file_info(self, files: list[str]) -> dict[str, FileInfo]:

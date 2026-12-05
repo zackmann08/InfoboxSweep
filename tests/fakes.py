@@ -143,6 +143,8 @@ class FakeWiki:
         self.template_redirects = {}   # template -> the one it redirects to
         self.leads = {}          # article title -> LeadImage
         self.wikidata = {}       # item -> its P18 images, with File:
+        self.human_items = set()  # items that are humans (P31 Q5)
+        self.humans = set()      # those found so, as Wiki notes them
         self.asked_wikidata = []  # the items asked about, each time
         self.files = {}          # File:... -> FileInfo
         self.logged_in = False
@@ -229,6 +231,7 @@ class FakeWiki:
 
     def wikidata_images(self, items):
         self.asked_wikidata.append(list(items))
+        self.humans.update(item for item in items if item in self.human_items)
         return {item: set(self.wikidata.get(item, ())) for item in items}
 
     def file_info(self, files):

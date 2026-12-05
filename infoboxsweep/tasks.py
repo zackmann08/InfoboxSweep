@@ -13,7 +13,7 @@ check the article, and where and how to report.
 """
 
 from collections.abc import Callable, Collection, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import BRFA, PHOTO_BRFA, PHOTO_CATEGORY, ROOT_CATEGORY
 from .infobox import INFOBOX_PAGES, Verdict, lead_section, template_calls, verdict
@@ -45,6 +45,7 @@ class Task:
     details: tuple[str, ...] = ()                    # see request.remove_requests
     excluded: tuple[str, ...] = ()   # categories left out of every run (see tree.walk)
     subject_named: bool = False      # a biography's photograph must name its subject
+    thumbnails: bool = False         # the review page shows the lead images
 
     def follows(self, category: str) -> bool:
         """Whether the walk goes into a subcategory: one with a keyword in
@@ -112,9 +113,15 @@ def check_photos(wiki: Wiki, articles: list[WikiPage],
     found = {}
     for title in titles:
         lead = leads.get(title)
-        found[title] = photo_verdict(
+        verdict = photo_verdict(
             lead, files.get(lead.file) if lead else None, leads_text[title],
             wikidata.get(lead.item or '', set()) if lead else set())
+        if lead is not None:
+            # The image is known even where it isn't a photograph, for the
+            # review page's thumbnail; and whether the subject is a person.
+            verdict = replace(verdict, image=lead.file, free=lead.free,
+                              human=lead.item in getattr(wiki, 'humans', set()))
+        found[title] = verdict
     return found
 
 
@@ -164,6 +171,7 @@ PHOTO = Task(
     # shows, so the page goes to a human: of= (a photograph of what) and in=,
     # in1= ... in21= (taken where), as well as reason= and the like.
     subject_named=True,
+    thumbnails=True,
     template_params=frozenset({f'{n}{kind}' for n in range(1, 4) for kind in 'or'}
                               | {'free', 'date', 'small', 'collapsed', 'nocat', 'category'}),
     details=('photo', 'image', 'picture'),

@@ -218,3 +218,20 @@ def test_a_false_positives_section_added_by_hand_is_kept():
                             intro='')
         assert '== False positives ==\nReport them here.\n* [[Talk:A]] ~~~~\n' in text
         assert text.count('== Needs manual review ==') == 1 and 'New list.' in text
+
+
+def test_review_section_with_thumbnails():
+    from infoboxsweep.wikireport import thumbnail
+    found = {'Talk:A': ('A', 'odd'), 'Talk:B': ('B', 'non-free'), 'Talk:C': ('C', 'none')}
+    images = {'Talk:A': ('File:A b.jpg', True), 'Talk:B': ('File:Poster.jpg', False)}
+    text = review_section(found=found, when=START, started=START, images=images)
+    assert '! Page !! Article !! Image !! Why' in text
+    assert '| [[:Talk:A]] || [[A]] || [[File:A b.jpg|80px]] || <nowiki>odd</nowiki>' in text
+    # A non-free image is only linked: they may only be shown in articles.
+    assert '| [[:Talk:B]] || [[B]] || [[:File:Poster.jpg|non-free image]] || ' in text
+    assert '| [[:Talk:C]] || [[C]] || — || <nowiki>none</nowiki>' in text
+    assert set(review_lines(page(review=text))) == set(found)
+    assert thumbnail(None) == '—'
+    # Without images (the infobox task), no Image column.
+    assert '! Page !! Article !! Why\n' in review_section(found=found, when=START,
+                                                          started=START)

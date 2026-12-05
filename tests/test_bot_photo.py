@@ -2,6 +2,7 @@
 
 from infoboxsweep import PHOTO_CATEGORY
 from infoboxsweep.bot import Bot
+from infoboxsweep.photo import LeadImage
 from infoboxsweep.tasks import PHOTO
 from infoboxsweep.wikireport import review_lines
 from tests.fakes import OHIO_PHOTOS, PEOPLE_PHOTOS, FakePage, FakeWiki, options
@@ -453,3 +454,45 @@ def test_not_a_biography_needs_no_name(tmp_path):
     wiki.tree(PHOTO_CATEGORY, subcats=['Category:Wikipedia requested photographs of buildings'])
     _, report = run(wiki, tmp_path)
     assert len(report.edits) == 1
+
+
+def strict_wiki():
+    """Three pages a strict run judges differently: an event, a biography
+    Wikidata says is a person (no Biography banner) with a photo not its
+    item's, and one with its item's photo."""
+    wiki = FakeWiki()
+    for name in ('2019 West Pokot landslide', 'Doc Kauffman', 'Ada Lovelace'):
+        wiki.add(FakePage(name, "'''Text'''"),
+                 FakePage(f'Talk:{name}', '{{Talk header}}\n{{Photo requested}}\n'))
+        wiki.tree(PHOTO_CATEGORY, pages=[f'Talk:{name}'])
+    wiki.photo('2019 West Pokot landslide', 'File:Landslide in Cusco, Peru - 2018.jpg', item='Q1')
+    wiki.photo('Doc Kauffman', 'File:Vib-Rola rear.jpg', item='Q2')
+    wiki.photo('Ada Lovelace', 'File:Ada Lovelace portrait.jpg', item='Q3')
+    wiki.human_items = {'Q2', 'Q3'}
+    wiki.wikidata = {'Q3': {'File:Ada Lovelace portrait.jpg'}}
+    return wiki
+
+
+def test_strict_mode(tmp_path):
+    # Not strict, as by default: all three come off.
+    _, report = run(strict_wiki(), tmp_path)
+    assert len(report.edits) == 3 and report.reviews == []
+    # Strict: only the biography whose photo is its subject's Wikidata image.
+    bot, report = run(strict_wiki(), tmp_path, strict=True)
+    assert [edit.talk for edit in report.edits] == ['Talk:Ada Lovelace']
+    reviews = {title: why for title, _, why in report.reviews}
+    assert 'about an event (strict mode)' in reviews['Talk:2019 West Pokot landslide']
+    assert "isn't Doc Kauffman's Wikidata image (strict mode)" in reviews['Talk:Doc Kauffman']
+
+
+def test_the_review_page_shows_thumbnails(tmp_path):
+    wiki = strict_wiki()
+    wiki.report_page = FakePage('User:ExampleBot/ImageReport', 'Placeholder.')
+    wiki.add(wiki.report_page)
+    wiki.leads['Doc Kauffman'] = LeadImage('File:Vib-Rola rear.jpg', False, 'Q2')
+    run(wiki, tmp_path, strict=True, live=True, trial=True, progress_minutes=0)
+    text = wiki.report_page.text
+    assert '! Page !! Article !! Image !! Why' in text
+    assert ('| [[:Talk:2019 West Pokot landslide]] || [[2019 West Pokot landslide]] || '
+            '[[File:Landslide in Cusco, Peru - 2018.jpg|80px]] || ') in text
+    assert '[[:File:Vib-Rola rear.jpg|non-free image]]' in text   # non-free: a link

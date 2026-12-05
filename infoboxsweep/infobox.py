@@ -76,6 +76,7 @@ class Verdict:
     free: bool = True           # for a photograph: whether it's free
     image: str = ''             # for a photograph: the file, with File:
     wikidata_image: bool = False   # for a photograph: it's the subject's Wikidata image
+    human: bool = False         # for a photograph: Wikidata says the subject is a person
 
 
 def lead_section(text: str) -> str:

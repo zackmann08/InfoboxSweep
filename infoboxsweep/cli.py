@@ -131,6 +131,11 @@ def _build_parser(task: Task = INFOBOX) -> argparse.ArgumentParser:
                      help='in a live run, add a line for each edit to the end of this page, '
                           'such as "User:ZackBot/BRFA Log", for a BRFA trial: '
                           '"# [[Special:Diff/N]] - [[Article]]/[[Talk:Article]]"')
+    run.add_argument('--strict', action='store_true',
+                     help='imagesweep: leave more to a human.  An event\'s photograph (a title '
+                          'starting with a year) always goes to review, and a biography\'s '
+                          '(by its talk page, or Wikidata) must be its subject\'s own Wikidata '
+                          'image, and not of a thing')
     run.add_argument('--shuffle', action='store_true',
                      help='go through the pages in a random order, so that a run limited by '
                           '--max-edits or --limit takes them from across the tree, not just '
@@ -150,6 +155,8 @@ def _build_parser(task: Task = INFOBOX) -> argparse.ArgumentParser:
     check = sub.add_parser('check', help=f'say whether an article has {task.thing}, and what '
                                          'the bot would take off its talk page; saves nothing')
     check.add_argument('title', help='the article, or its talk page')
+    check.add_argument('--strict', action='store_true',
+                       help='as run --strict would decide (imagesweep)')
     return parser
 
 
@@ -213,7 +220,7 @@ def _tree(args: argparse.Namespace, wiki: Any, task: Task) -> int:
 
 def _check(args: argparse.Namespace, wiki: Any, task: Task) -> int:
     from .infobox import lead_section
-    from .photo import doubt_about_subject, is_biography
+    from .photo import subject_doubt
     from .request import remove_requests
     page = wiki.page(args.title)
     talk = page if page.isTalkPage() else page.toggleTalkPage()
@@ -247,10 +254,11 @@ def _check(args: argparse.Namespace, wiki: Any, task: Task) -> int:
               'free photograph, and the lead image is non-free')
     if blocked:
         return 0
-    doubt = (doubt_about_subject(name, found.image, lead_section(article.text),
-                                 found.wikidata_image)
-             if not redirect and task.subject_named and found.found and found.image
-             and is_biography(talk.text, names) else None)
+    doubt = subject_doubt(
+        name, found.image, lead_section(article.text), talk_text=talk.text,
+        request_names=names, human=found.human, wikidata_image=found.wikidata_image,
+        strict=args.strict) if (not redirect and task.subject_named and found.found
+                                and found.image) else None
     if doubt:
         print(f'{talk.title()}: request found, but left for a human: {doubt}')
         return 0
@@ -273,7 +281,8 @@ def _run(args: argparse.Namespace, wiki: Any, task: Task) -> int:
         stop_file=args.stop_file, progress_minutes=args.progress_minutes, brfa=args.brfa,
         summary_suffix=args.summary_suffix, out_dir=args.out_dir,
         exclude=tuple(args.exclude_category), edit_log=args.edit_log or None,
-        log_section=args.log_section or None, shuffle=args.shuffle, seed=args.seed)
+        log_section=args.log_section or None, shuffle=args.shuffle, seed=args.seed,
+        strict=args.strict)
     bot = Bot(wiki, options)
     report = bot.run()
     verb = 'Changed' if report.live else 'Would change'

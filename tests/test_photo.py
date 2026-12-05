@@ -290,3 +290,25 @@ def test_a_thing_named_after_the_subject_is_not_the_subject():
     # A surname that's also a thing: Arthur Church, John Hall.
     assert doubt_about_subject('Arthur Church', 'File:Arthur Church 1920.jpg', '', False) is None
     assert doubt_about_subject('John Hall (MP)', 'File:John Hall.jpg', '', False) is None
+
+
+def test_strict_doubt():
+    from infoboxsweep.photo import is_event, strict_doubt
+    assert is_event('2019 West Pokot landslide') and is_event("2022 FAI Women's Cup final")
+    assert not is_event('Charles E. Miller') and not is_event('1999er (band)')
+    file = 'File:Landslide in Cusco, Peru - 2018.jpg'
+    assert 'about an event (strict mode)' in strict_doubt(
+        '2019 West Pokot landslide', file, '', biography=False, wikidata_image=False)
+    # A biography: its subject's Wikidata image, and not a thing.
+    assert strict_doubt('Doc Kauffman', 'File:Vib-Rola rear.jpg', '', biography=True,
+                        wikidata_image=False) == (
+        "the article is a biography, and its lead image, [[:File:Vib-Rola rear.jpg]], isn't "
+        "Doc Kauffman's Wikidata image (strict mode): is it a photograph of Doc Kauffman?")
+    assert strict_doubt('Doc Kauffman', 'File:Doc Kauffman.jpg', '', biography=True,
+                        wikidata_image=True) is None
+    assert 'of something else' in strict_doubt(
+        'Charles E. Miller', 'File:Charles E. Miller Library.jpg', '', biography=True,
+        wikidata_image=True)
+    # Not a biography, nor an event: nothing more to ask.
+    assert strict_doubt('Loch Arthur logboat', 'File:View across Loch Arthur.jpg', '',
+                        biography=False, wikidata_image=False) is None

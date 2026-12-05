@@ -311,6 +311,35 @@ def shows_a_thing(title: str, file: str, lead_text: str) -> bool:
     return any(_things(plain, title) for plain in _texts(file, lead_text))
 
 
+def is_event(title: str) -> bool:
+    """Whether an article's title says it's about an event: it starts with a
+    year, as "2019 West Pokot landslide" or "2022 FAI Women's Cup final"."""
+    return bool(re.match(r'\d{4}\b', title))
+
+
+def strict_doubt(title: str, file: str, lead_text: str, *, biography: bool,
+                 wikidata_image: bool) -> str | None:
+    """Why, in strict mode, a lead photograph may not be of the subject, or
+    None if it surely is.  An event's photograph is of somewhere, or of
+    something like it, as often as of it.  A biography's must be the
+    subject's own Wikidata image, and not of a thing."""
+    link = f'[[:{file}]]'
+    if is_event(title):
+        return (f'the article is about an event (strict mode): is its lead image, {link}, a '
+                'photograph of the event itself?')
+    if not biography:
+        return None
+    subject = re.sub(r'\s*\([^)]*\)\s*$', '', title)
+    if shows_a_thing(title, file, lead_text):
+        return (f'the article is a biography, but its lead image, {link}, is by its file name '
+                f'or caption of something else, not {subject}: is it a photograph of '
+                f'{subject}?')
+    if not wikidata_image:
+        return (f'the article is a biography, and its lead image, {link}, isn\'t '
+                f'{subject}\'s Wikidata image (strict mode): is it a photograph of {subject}?')
+    return None
+
+
 def doubt_about_subject(title: str, file: str, lead_text: str,
                         wikidata_image: bool) -> str | None:
     """Why a biography's lead image, file, may not be of its subject, or
@@ -348,3 +377,18 @@ def names_subject(title: str, file: str, lead_text: str) -> bool:
         if any(len(word) >= 4 and word in joined for word in words):
             return True
     return False
+
+
+def subject_doubt(title: str, file: str, lead_text: str, *, talk_text: str,
+                  request_names: Iterable[str], human: bool, wikidata_image: bool,
+                  strict: bool) -> str | None:
+    """Why an article's lead photograph, file, may not be of its subject, or
+    None: by the talk page's say if it's a biography (see doubt_about_subject),
+    or, strict, also by Wikidata's (human), and stricter (see strict_doubt)."""
+    biography = is_biography(talk_text, request_names)
+    if strict:
+        return strict_doubt(title, file, lead_text, biography=biography or human,
+                            wikidata_image=wikidata_image)
+    if biography:
+        return doubt_about_subject(title, file, lead_text, wikidata_image)
+    return None
