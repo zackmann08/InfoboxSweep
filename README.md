@@ -307,7 +307,12 @@ nine of them pictures of something else.
 | A PNG or a GIF | **manual review**: these are mostly screenshots, scans and drawings, but sometimes photographs |
 | A JPEG (or TIFF, WebP, HEIF) | a photograph |
 
-Words are matched whole, so "Mapperley Park.jpg" isn't a map.
+Words are matched whole, so "Mapperley Park.jpg" isn't a map. A scan of a
+document isn't a photograph either: certificate, register, letter,
+manuscript, score, newspaper, obituary, programme and the like, and Dutch and
+German document words inside compounds (`overlijdensaangifte`, a
+registration of death, as on Gerrit Jan van Eijken; `Urkunde`;
+`geboorteakte`) (`NOT_PHOTO_WORDS`, `DOCUMENT_STEMS`).
 
 **Free or not doesn't matter,** unless the request says so. A non-free
 (fair-use) photograph counts as much as a free one, and the evidence in the

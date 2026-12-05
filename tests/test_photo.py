@@ -312,3 +312,22 @@ def test_strict_doubt():
     # Not a biography, nor an event: nothing more to ask.
     assert strict_doubt('Loch Arthur logboat', 'File:View across Loch Arthur.jpg', '',
                         biography=False, wikidata_image=False) is None
+
+
+def test_a_document_is_not_a_photograph():
+    # Gerrit Jan van Eijken: a scan of his registration of death, in Dutch.
+    found = photo_verdict(LeadImage('File:Gerrit Jan van Eijken overlijdensaangifte 1879.jpg',
+                                    True), JPEG,
+                          "[[File:Gerrit Jan van Eijken overlijdensaangifte 1879.jpg|thumb]]\n"
+                          "'''Gerrit Jan van Eijken''' was a Dutch composer.")
+    assert not found.found and found.review is None
+    assert found.evidence.endswith('its name has "aangifte": a document')
+    for file, why in [("File:2022 FAI Women's Cup Final Match Programme.jpg", 'programme'),
+                      ('File:Social Quicksands newspaper 1918.jpg', 'newspaper'),
+                      ('File:Jan Smit geboorteakte 1850.jpg', 'akte'),
+                      ('File:Heinrich Urkunde 1601.jpg', 'urkunde'),
+                      ('File:Death certificate of John Doe.jpg', 'certificate')]:
+        assert f'"{why}"' in not_a_photo(file), file
+    # Not inside other words: Jakten (Swedish, "the hunt").
+    assert not_a_photo('File:Jakten.jpg') is None
+    assert not_a_photo('File:Ted Raicer 2019.jpg') is None

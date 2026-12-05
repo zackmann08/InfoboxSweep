@@ -65,7 +65,18 @@ NOT_PHOTO_WORDS = frozenset({
     'signature', 'autograph', 'symbol', 'pictogram', 'diagram', 'chart', 'graph', 'plan',
     'schematic', 'blank', 'placeholder', 'silhouette', 'banner', 'screenshot', 'cover',
     'poster', 'stub', 'nopic', 'noimage',
+    # Documents: a scan of one is no photograph of the subject.
+    'document', 'documents', 'certificate', 'register', 'registry', 'letter', 'letters',
+    'manuscript', 'manuscripts', 'score', 'sheet', 'newspaper', 'clipping', 'obituary',
+    'advertisement', 'advert', 'deed', 'census', 'passport', 'diploma', 'licence', 'license',
+    'ticket', 'programme', 'brochure', 'leaflet', 'pamphlet', 'telegram', 'charter',
 })
+# Document words in other languages that come inside compound words, as in
+# File:Gerrit Jan van Eijken overlijdensaangifte 1879.jpg (Dutch: registration
+# of death): looked for anywhere in a word.
+DOCUMENT_STEMS = ('aangifte', 'overlijdens', 'urkunde', 'oorkonde', 'handschrift',
+                  'todesanzeige', 'sterbeurkunde', 'partitur', 'certificat',
+                  'zeitungsausschnitt', 'krantenknipsel')
 NOT_PHOTO_PHRASES = ('coat of arms', 'arms of', 'no image', 'replace this image',
                      'image needed', 'question mark', 'commons logo')
 
@@ -105,6 +116,13 @@ def not_a_photo(file: str) -> str | None:
     for phrase in NOT_PHOTO_PHRASES:
         if f' {phrase} ' in f' {joined} ':
             return f'its name has "{phrase}"'
+    for stem in DOCUMENT_STEMS:
+        if any(stem in word for word in words):
+            return f'its name has "{stem}": a document'
+    # Dutch "akte" (a deed, a certificate), on its own or ending a word,
+    # as in geboorteakte: not in "Jakten".
+    if any(word == 'akte' or word.endswith('akte') for word in words):
+        return 'its name has "akte": a document'
     return None
 
 
