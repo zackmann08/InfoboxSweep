@@ -205,3 +205,52 @@ def test_the_infobox_image_counts():
     listed = ("{{Infobox designation list\n| designation1 = Listed building\n}}\n"
               "[[File:Gosford House.jpg|thumb|Gosford House]]\n'''Gosford House''' ...")
     assert photo_verdict(LeadImage('File:Gosford House.jpg', True), JPEG, listed).found
+
+
+ALMENAR = """{{Short description|Spanish architect and sports leader}}
+{{Infobox person
+| name = Francisco Almenar
+| image = File:Pabellón del Automóvil.jpg
+| image_size = 200px
+| caption = General View of the Automobile Pavilion, next to the Circo Theater in 1909
+| birth_name = Francisco Almenar Quinzá
+}}
+'''Francisco Almenar Quinzá''' (27 July 1876 – 7 March 1936) was a Spanish architect.
+"""
+
+
+def test_names_subject():
+    from infoboxsweep.photo import names_subject
+    # Francisco Almenar: a pavilion, in its name and its caption.
+    assert not names_subject('Francisco Almenar', 'File:Pabellón del Automóvil.jpg', ALMENAR)
+    # By the file's name: plain, run together, accents, a parenthetical.
+    assert names_subject('Peter Strzok', 'File:StrzokPeter.jpeg', '')
+    assert names_subject('Jean Rostand', 'File:RostandJean.jpg', '')
+    assert names_subject('Clément Gosselin', 'File:Clement Gosselin 2019.jpg', '')
+    assert names_subject('William Brown (soldier)', 'File:William Brown.jpg', '')
+    assert not names_subject('William Brown (soldier)', 'File:Soldier statue.jpg', '')
+    # By its caption: the infobox's, or the [[File:...]] link's.
+    assert names_subject('Kurt Cobain', 'File:Nirvana around 1992 (cropped).jpg',
+                         '{{Infobox person|image=Nirvana around 1992 (cropped).jpg'
+                         '|caption=Cobain performing in 1992}}')
+    assert names_subject('Ada Lovelace', 'File:Portrait 1840.jpg',
+                         '[[File:Portrait 1840.jpg|thumb|upright|Ada, Countess of Lovelace]]')
+    # Particles, initials and short words don't count as the name.
+    assert not names_subject('Vincent van Gogh', 'File:Van der Valk.jpg', '')
+    assert not names_subject('A. B. de la Cruz', 'File:Da la ab.jpg', '')
+    assert names_subject('A. B. de la Cruz', 'File:Cruz in 1950.jpg', '')
+    # Nothing to look for: given the benefit of the doubt.
+    assert names_subject('Ed', 'File:Anything.jpg', '')
+
+
+def test_is_biography():
+    from infoboxsweep.photo import is_biography
+    requests = ['Photo requested', 'Image requested', 'Reqphoto']
+    assert is_biography('{{WikiProject banner shell|1=\n{{WikiProject Biography}}\n}}')
+    assert is_biography('{{WPBiography|living=yes}}')
+    assert is_biography('{{Image requested|date=April 2024|people of Spain}}', requests)
+    assert is_biography('{{reqphoto|people}}', requests)
+    assert not is_biography('{{Photo requested|buildings and structures}}', requests)
+    assert not is_biography('{{WikiProject Architecture}}', requests)
+    # "people" in a template that isn't a request doesn't count.
+    assert not is_biography('{{Talk header|people}}', requests)

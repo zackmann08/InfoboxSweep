@@ -103,7 +103,8 @@ def cobain_wiki(talk):
     wiki.tree(PHOTO_CATEGORY, subcats=[MUSICIANS, WASHINGTON])
     wiki.add(FakePage('Kurt Cobain', "'''Kurt Donald Cobain''' was an American musician."),
              FakePage('Talk:Kurt Cobain', talk))
-    wiki.photo('Kurt Cobain', 'File:Nirvana around 1992 (cropped).jpg', size=(260, 346))
+    wiki.photo('Kurt Cobain', 'File:Nirvana around 1992 (cropped).jpg', size=(260, 346),
+               caption='Cobain performing with [[Nirvana (band)|Nirvana]] in 1992')
     wiki.tree(MUSICIANS, pages=['Talk:Kurt Cobain'])
     wiki.tree(WASHINGTON, pages=['Talk:Kurt Cobain'])
     return wiki
@@ -387,3 +388,51 @@ def test_ted_raicer_is_left_alone(tmp_path):
     wiki.tree(PHOTO_CATEGORY, pages=['Talk:Ted Raicer'])
     _, report = run(wiki, tmp_path)
     assert report.edits == [] and report.reviews == [] and report.unfulfilled == 1
+
+
+def almenar_wiki(*, item_image=False):
+    """Francisco Almenar: a biography whose infobox shows a pavilion he
+    designed (Special:Diff/1388984609)."""
+    from tests.test_photo import ALMENAR
+    wiki = FakeWiki()
+    wiki.add(FakePage('Francisco Almenar', ALMENAR),
+             FakePage('Talk:Francisco Almenar',
+                      '{{Image requested|date=April 2024|people of Spain}}\n'
+                      '{{WikiProject banner shell |class=C |1=\n{{WikiProject Biography}}\n'
+                      '{{WikiProject Spain |importance=Low}}\n}}\n'))
+    wiki.photo('Francisco Almenar', 'File:Pabellón del Automóvil.jpg', in_article=False,
+               item='Q5')
+    if item_image:
+        wiki.wikidata = {'Q5': {'File:Pabellón del Automóvil.jpg'}}
+    # "people of Spain" is a topic of the tree.
+    wiki.tree(PHOTO_CATEGORY, subcats=['Category:Wikipedia requested photographs of people '
+                                       'of Spain'])
+    wiki.tree('Category:Wikipedia requested photographs of people of Spain',
+              pages=['Talk:Francisco Almenar'])
+    return wiki
+
+
+def test_a_biography_whose_photo_does_not_name_its_subject(tmp_path):
+    _, report = run(almenar_wiki(), tmp_path)
+    assert report.edits == []
+    [(title, article, why)] = report.reviews
+    assert why == ('the article is a biography, but its lead image, [[:File:Pabellón del '
+                   "Automóvil.jpg]], doesn't name Francisco Almenar in its file name or "
+                   'caption: is it a photograph of Francisco Almenar?')
+
+
+def test_a_biographys_wikidata_image_is_of_its_subject(tmp_path):
+    # Its item's image is the subject's, whatever the file is called.
+    _, report = run(almenar_wiki(item_image=True), tmp_path)
+    assert len(report.edits) == 1 and report.reviews == []
+
+
+def test_not_a_biography_needs_no_name(tmp_path):
+    wiki = almenar_wiki()
+    talk = wiki.page('Talk:Francisco Almenar')
+    talk.text = '{{Image requested|buildings}}\n{{WikiProject Architecture}}\n'
+    wiki.tree(PHOTO_CATEGORY, pages=['Talk:Francisco Almenar'])
+    wiki.tree('Category:Wikipedia requested photographs of buildings', pages=[])
+    wiki.tree(PHOTO_CATEGORY, subcats=['Category:Wikipedia requested photographs of buildings'])
+    _, report = run(wiki, tmp_path)
+    assert len(report.edits) == 1

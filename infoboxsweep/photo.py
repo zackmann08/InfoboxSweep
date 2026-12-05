@@ -46,7 +46,8 @@ of the article, or in its infobox, to show what the article is about.
 """
 
 import re
-from collections.abc import Collection
+import unicodedata
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
 import mwparserfromhell
@@ -197,4 +198,88 @@ def photo_verdict(lead: LeadImage | None, info: FileInfo | None,
     free = '' if lead.free else ', non-free'
     wikidata = ', from Wikidata' if from_wikidata else ''
     return Verdict(True, f'lead image {link} ({kind}, {info.width}×{info.height}{free}'
-                         f'{wikidata})', shown=link, free=lead.free)
+                         f'{wikidata})', shown=link, free=lead.free, image=lead.file,
+                   wikidata_image=lead.file in wikidata_images)
+
+
+# -- is it of the subject? ------------------------------------------------------
+
+# A biography's photograph should be of its subject: a portrait almost always
+# names them, in its file name or its caption.  A picture of something else,
+# such as a building they designed (Francisco Almenar's infobox image,
+# File:Pabellón del Automóvil.jpg, "General View of the Automobile
+# Pavilion"), doesn't.
+
+# Banners that mark a talk page as a biography's, as normalize_template_name
+# gives their names, lower case.
+BIOGRAPHY_BANNERS = frozenset({'wikiproject biography', 'wpbiography', 'wpbio',
+                               'wikiproject biographies', 'wp biography'})
+# Words of a name too common to say who it is.
+NAME_PARTICLES = frozenset({'de', 'del', 'della', 'der', 'den', 'di', 'da', 'do', 'dos', 'das',
+                            'du', 'la', 'le', 'les', 'van', 'von', 'zu', 'the', 'of', 'and',
+                            'jr', 'sr', 'bin', 'ibn', 'al', 'el', 'y', 'e', 'st', 'saint',
+                            'sir', 'dr', 'ii', 'iii', 'iv'})
+
+
+def is_biography(talk_text: str, request_names: Iterable[str] = ()) -> bool:
+    """Whether a talk page says its article is a biography: a WikiProject
+    Biography banner, or a request template for photographs of people
+    ({{Photo requested|people of Spain}})."""
+    requests = {normalize_template_name(name) for name in request_names}
+    for template in mwparserfromhell.parse(talk_text).filter_templates(recursive=True):
+        name = normalize_template_name(template.name)
+        if name.lower() in BIOGRAPHY_BANNERS:
+            return True
+        if name in requests and any(
+                not param.showkey and strip_comments(param.value).strip().lower()
+                .startswith('people') for param in template.params):
+            return True
+    return False
+
+
+def _plain(text: str) -> str:
+    """text in lower case, without accents, as words joined by spaces."""
+    decomposed = unicodedata.normalize('NFKD', text)
+    bare = ''.join(c for c in decomposed if not unicodedata.combining(c)).lower()
+    return ' '.join(re.findall(r'[a-z0-9]+', bare))
+
+
+def name_words(title: str) -> set[str]:
+    """The words of an article's title that name its subject: without a
+    parenthetical ("William Brown (soldier)"), particles or initials."""
+    name = re.sub(r'\s*\([^)]*\)\s*$', '', title)
+    return {word for word in _plain(name).split()
+            if len(word) > 2 and word not in NAME_PARTICLES}
+
+
+def captions(file: str, lead_text: str) -> list[str]:
+    """The captions the lead section gives the image file: a [[File:...]]
+    link's, and the caption (or alt) of an infobox that shows it."""
+    found = []
+    code = mwparserfromhell.parse(lead_text)
+    for link in code.filter_wikilinks(recursive=True):
+        if named_in(file, str(link.title)) and link.text:
+            found.append(str(link.text).rsplit('|', 1)[-1])
+    for template in code.filter_templates(recursive=True):
+        if named_in(file, str(template)) or fetches_wikidata_image(str(template)):
+            found += [str(param.value) for param in template.params
+                      if re.search(r'caption|alt', str(param.name), re.IGNORECASE)]
+    return found
+
+
+def names_subject(title: str, file: str, lead_text: str) -> bool:
+    """Whether the image file, by its name or its caption in the lead,
+    names the subject of the article title, by any word of their name."""
+    words = name_words(title)
+    if not words:
+        return True   # nothing to look for: don't hold it against the image
+    texts = [file.split(':', 1)[-1].rsplit('.', 1)[0], *captions(file, lead_text)]
+    for text in texts:
+        plain = _plain(strip_comments(text))
+        if words & set(plain.split()):
+            return True
+        # Run together, as in RostandJean.jpg: the longer words, anywhere.
+        joined = plain.replace(' ', '')
+        if any(len(word) >= 4 and word in joined for word in words):
+            return True
+    return False

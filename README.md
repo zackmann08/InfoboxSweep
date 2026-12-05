@@ -272,6 +272,23 @@ it of the subject?"). An article **without** an infobox is unaffected: a
 picture in its lead counts, as before. (An `{{Infobox designation list}}`
 or `{{Infobox Chinese}}` isn't an infobox for this.)
 
+**A biography's photo must name its subject.** If the talk page marks the
+article as a biography (a `{{WikiProject Biography}}` banner, or a request
+for photographs of people, `{{Image requested|people of Spain}}`), the
+lead photograph should be of the person. The bot can't see what a picture
+shows, but a portrait almost always names its subject: in its file name
+(`Peter Strzok.jpg`, or run together, `StrzokPeter.jpeg`) or its caption,
+in the infobox or the `[[File:…]]` link. If neither names them (any word of
+the article's title, without a parenthetical, particles such as "de" or
+"van", or accents), the page goes to **manual review** ("the article is a
+biography, but its lead image … doesn't name Francisco Almenar …"). Francisco
+Almenar's infobox shows *the Automobile Pavilion*, a building he designed;
+others show a church, a theatre, a pub, a bottle of wine. One exception:
+the photo is the subject's if it's their Wikidata item's image (P18),
+whatever it's called, which covers names in other scripts and photos of
+events. Measured on the 650 edits of the trials, this sends 12 to review,
+nine of them pictures of something else.
+
 **2. Is it a photograph?** The bot reads the file's name, type and size
 (50 files to a request, from here or Commons):
 

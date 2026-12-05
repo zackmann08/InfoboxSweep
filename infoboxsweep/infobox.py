@@ -74,6 +74,8 @@ class Verdict:
     review: str | None = None   # why a human should look, instead
     shown: str = ''             # what it found, for the edit summary
     free: bool = True           # for a photograph: whether it's free
+    image: str = ''             # for a photograph: the file, with File:
+    wikidata_image: bool = False   # for a photograph: it's the subject's Wikidata image
 
 
 def lead_section(text: str) -> str:

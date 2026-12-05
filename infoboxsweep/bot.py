@@ -21,6 +21,7 @@
 
 import logging
 import random
+import re
 import signal
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
@@ -28,7 +29,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from .infobox import Verdict
+from .infobox import Verdict, lead_section
+from .photo import is_biography, names_subject
 from .report import Edit, Report, unified_diff
 from .request import Removal, remove_requests, topics_of
 from .tasks import INFOBOX, Task
@@ -405,6 +407,14 @@ class Bot:
             self.report.review(title, name, f'the article has {task.thing} ({found.evidence}), '
                                'but the request asks for a free one: '
                                + '; '.join(removal.wants_free))
+            return
+        if (task.subject_named and found.image and not found.wikidata_image
+                and is_biography(talk.text, self.request_names)
+                and not names_subject(name, found.image, lead_section(article.text))):
+            subject = re.sub(r'\s*\([^)]*\)\s*$', '', name)
+            self.report.review(title, name, f'the article is a biography, but its lead image, '
+                               f'[[:{found.image}]], doesn\'t name {subject} in its file name '
+                               f'or caption: is it a photograph of {subject}?')
             return
         self._take_off(talk, name, removal, found, f'has {task.thing}')
 

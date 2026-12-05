@@ -292,3 +292,14 @@ def test_shuffle_options(photo_wiki, capsys):
     assert 'Would change' in capsys.readouterr().out
     args = cli._build_parser(cli.PHOTO).parse_args(['run', '--seed', '3'])
     assert args.seed == 3 and not args.shuffle
+
+
+def test_check_a_biography_whose_photo_does_not_name_its_subject(monkeypatch, capsys):
+    from tests.test_bot_photo import almenar_wiki
+    wiki = almenar_wiki()
+    monkeypatch.setattr(cli, '_connect', lambda args: wiki)
+    assert cli.images_main(['check', 'Francisco Almenar']) == 0
+    out = capsys.readouterr().out
+    assert out.endswith('Talk:Francisco Almenar: request found, but left for a human: the '
+                        "article is a biography, and the lead image doesn't name its subject "
+                        'in its file name or caption\n')

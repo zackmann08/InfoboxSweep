@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from . import BRFA, PHOTO_BRFA, PHOTO_CATEGORY, ROOT_CATEGORY
 from .infobox import INFOBOX_PAGES, Verdict, lead_section, template_calls, verdict
-from .photo import fetches_wikidata_image, named_in, photo_verdict
+from .photo import photo_verdict
 from .request import REQUEST_PARAMS, REQUEST_TEMPLATE
 from .wiki import Wiki, WikiPage
 
@@ -44,6 +44,7 @@ class Task:
     template_params: Collection[str] | None = None   # see request.remove_requests
     details: tuple[str, ...] = ()                    # see request.remove_requests
     excluded: tuple[str, ...] = ()   # categories left out of every run (see tree.walk)
+    subject_named: bool = False      # a biography's photograph must name its subject
 
     def follows(self, category: str) -> bool:
         """Whether the walk goes into a subcategory: one with a keyword in
@@ -103,11 +104,10 @@ def check_photos(wiki: Wiki, articles: list[WikiPage],
     leads = wiki.lead_images(titles) if titles else {}
     files = wiki.file_info(sorted({lead.file for lead in leads.values()})) if leads else {}
     leads_text = {article.title(): lead_section(article.text) for article in articles}
-    # Lead images not named in the lead, where the lead fetches the subject's
-    # image from Wikidata: is it that image?  One more request, for those.
-    items = sorted({lead.item for title, lead in leads.items()
-                    if lead.item and not named_in(lead.file, leads_text[title])
-                    and fetches_wikidata_image(leads_text[title])})
+    # The articles' Wikidata images (P18), in one more request: for a lead
+    # image the lead fetches from Wikidata (is it that image?), and for a
+    # biography's photograph (an item's image is of its subject).
+    items = sorted({lead.item for lead in leads.values() if lead.item})
     wikidata = wiki.wikidata_images(items) if items else {}
     found = {}
     for title in titles:
@@ -163,6 +163,7 @@ PHOTO = Task(
     # Others say what's wanted, which the bot can't check the lead photo
     # shows, so the page goes to a human: of= (a photograph of what) and in=,
     # in1= ... in21= (taken where), as well as reason= and the like.
+    subject_named=True,
     template_params=frozenset({f'{n}{kind}' for n in range(1, 4) for kind in 'or'}
                               | {'free', 'date', 'small', 'collapsed', 'nocat', 'category'}),
     details=('photo', 'image', 'picture'),

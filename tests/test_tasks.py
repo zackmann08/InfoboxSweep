@@ -136,7 +136,7 @@ def test_particular_requests_are_left_for_a_human():
     assert remove('{{Image requested|the interior}}', topics=None).changed
 
 
-def test_check_photos_asks_wikidata_only_when_it_must():
+def test_check_photos_asks_wikidata_once_a_batch():
     from tests.test_photo import TED_RAICER
     fetches = ("{{Infobox academic\n| image = {{#statements:P18}}\n}}\n"
                "Her text.\n== A ==\n")
@@ -155,5 +155,7 @@ def test_check_photos_asks_wikidata_only_when_it_must():
     # Fetches P18, but its item has no image: the lead image is a sidebar's.
     assert not found['Empty'].found
     assert not found['Ted'].found
-    # Only the items of leads that fetch P18 without naming the image.
-    assert wiki.asked_wikidata == [['Q2', 'Q3']]
+    # Every lead image's item, in one request.
+    assert wiki.asked_wikidata == [['Q1', 'Q2', 'Q3', 'Q4']]
+    # Named in the lead: whether it's also the item's image is noted.
+    assert not found['Named'].wikidata_image and found['Vivienne'].wikidata_image
