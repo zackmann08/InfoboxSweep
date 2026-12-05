@@ -331,3 +331,28 @@ def test_a_document_is_not_a_photograph():
     # Not inside other words: Jakten (Swedish, "the hunt").
     assert not_a_photo('File:Jakten.jpg') is None
     assert not_a_photo('File:Ted Raicer 2019.jpg') is None
+
+
+def test_commons_categories_that_say_it_is_not_a_photograph():
+    from infoboxsweep.photo import not_a_photo_category
+    # Yuta Shimozawa's infobox image is his signature.
+    signature = FileInfo('image/jpeg', 1108, 1650,
+                         ('CC-Zero', 'PD signature', 'Signatures of people from Japan',
+                          'Yuta Shimozawa'))
+    found = photo_verdict(LeadImage('File:Yuta Shimozawa2.jpg', True), signature,
+                          '{{Infobox football biography\n| image = Yuta Shimozawa2.jpg\n}}')
+    assert not found.found and found.review is None
+    assert found.evidence.endswith('it\'s filed under "PD signature"')
+    for category in ['Signatures of people from Japan', 'Coats of arms of the house of Salm',
+                     'All non-free logos', 'Text logos', 'Locator maps of districts of Peru',
+                     'Old maps of Bengal', '1952 documents of the United States',
+                     'Military insignia images that should use vector graphics',
+                     'Category:Emblem Schwere SS-Panzerabteilung 101']:
+        assert not_a_photo_category([category]), category
+    # Photographs of such things, and Commons's housekeeping, are no sign.
+    for category in ['Photographs of the national flag of Cyprus',
+                     'Files with coordinates missing SDC location of creation',
+                     'License migration redundant', 'Film posters for Tamil-language films',
+                     'Album covers', 'Yuta Shimozawa', 'Completed non-free use rationale logo '
+                     'transclusions', 'National Register of Historic Places with known IDs']:
+        assert not_a_photo_category([category]) is None, category

@@ -198,11 +198,17 @@ def test_file_info():
     site.responses = [{'query': {'pages': [
         {'title': 'File:A.jpg', 'imagerepository': 'shared',
          'imageinfo': [{'mime': 'image/jpeg', 'width': 3000, 'height': 2000}]},
+        {'title': 'File:Yuta Shimozawa2.jpg', 'imagerepository': 'shared',
+         'imageinfo': [{'mime': 'image/jpeg', 'width': 1108, 'height': 1650, 'extmetadata': {
+             'Categories': {'value': 'CC-Zero|PD signature|Signatures of people from Japan'}}}]},
         {'title': 'File:Gone.jpg', 'missing': True}]}}]
-    assert Wiki(site).file_info(['File:A.jpg', 'File:Gone.jpg']) == {
-        'File:A.jpg': FileInfo('image/jpeg', 3000, 2000)}
+    assert Wiki(site).file_info(['File:A.jpg', 'File:Yuta Shimozawa2.jpg', 'File:Gone.jpg']) == {
+        'File:A.jpg': FileInfo('image/jpeg', 3000, 2000),
+        'File:Yuta Shimozawa2.jpg': FileInfo('image/jpeg', 1108, 1650, (
+            'CC-Zero', 'PD signature', 'Signatures of people from Japan'))}
     [(_, params)] = site.calls
-    assert params['prop'] == 'imageinfo' and params['iiprop'] == 'mime|size'
+    assert params['prop'] == 'imageinfo' and params['iiprop'] == 'mime|size|extmetadata'
+    assert params['iiextmetadatafilter'] == 'Categories'
 
 
 def test_redirect_targets():

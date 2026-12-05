@@ -97,6 +97,29 @@ class FileInfo:
     mime: str
     width: int
     height: int
+    categories: tuple[str, ...] = ()   # the file's categories, Commons's for a file there
+
+
+# Commons categories that say a file isn't a photograph: a signature
+# (File:Yuta Shimozawa2.jpg, in Yuta Shimozawa's infobox, is filed under
+# "Signatures of people from Japan"), a logo, a coat of arms, a map, a
+# document, an insignia.  Categories of photographs of such things
+# ("Photographs of the national flag of Cyprus") don't count.
+_NOT_PHOTO_CATEGORY_RE = re.compile(
+    r'^(?:signatures\b|pd signature|pd textlogo|text logos\b|coats of arms\b|locator maps\b'
+    r'|diagrams\b|emblems?\b)'
+    r'|\b(?:logos|maps|insignia|documents)\b', re.IGNORECASE)
+_PHOTOGRAPHS_CATEGORY_RE = re.compile(r'^(?:photographs|photos)\b', re.IGNORECASE)
+
+
+def not_a_photo_category(categories: Iterable[str]) -> str | None:
+    """The first of a file's categories that says it isn't a photograph, or
+    None."""
+    for category in categories:
+        name = category.split(':', 1)[-1].replace('_', ' ').strip()
+        if _NOT_PHOTO_CATEGORY_RE.search(name) and not _PHOTOGRAPHS_CATEGORY_RE.match(name):
+            return name
+    return None
 
 
 def _words(file: str) -> tuple[set[str], str]:
@@ -201,6 +224,10 @@ def photo_verdict(lead: LeadImage | None, info: FileInfo | None,
     why = not_a_photo(lead.file)
     if why:
         return Verdict(False, f'the lead image, {link}, is not a photograph: {why}')
+    category = not_a_photo_category(info.categories)
+    if category:
+        return Verdict(False, f'the lead image, {link}, is not a photograph: it\'s filed under '
+                              f'"{category}"')
     kind = info.mime.split('/', 1)[-1].upper()
     if info.mime not in PHOTO_MIMES | MAYBE_PHOTO_MIMES:
         return Verdict(False, f'the lead image, {link}, is {kind}, not a photograph')

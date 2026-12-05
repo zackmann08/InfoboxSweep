@@ -314,6 +314,15 @@ German document words inside compounds (`overlijdensaangifte`, a
 registration of death, as on Gerrit Jan van Eijken; `Urkunde`;
 `geboorteakte`) (`NOT_PHOTO_WORDS`, `DOCUMENT_STEMS`).
 
+The file's own categories count too, Commons's for a file there, as
+Wikipedia reports them with the file's type and size (no extra request).
+A file in a category of signatures, logos, coats of arms, maps, documents,
+insignia or emblems isn't a photograph, whatever it's called: Yuta
+Shimozawa's infobox image, `File:Yuta Shimozawa2.jpg`, is filed under
+"Signatures of people from Japan". Categories of photographs of such things
+("Photographs of the national flag of Cyprus") don't count, nor do posters,
+album covers and screenshots.
+
 **Free or not doesn't matter,** unless the request says so. A non-free
 (fair-use) photograph counts as much as a free one, and the evidence in the
 report says "non-free", so it can be told apart. But if the request asks

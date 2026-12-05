@@ -214,14 +214,18 @@ class Wiki:
         return found
 
     def file_info(self, files: list[str]) -> dict[str, FileInfo]:
-        """{file: its type and size} for those of files (with File:) that
-        exist, here or on Commons."""
+        """{file: its type, size and categories} for those of files (with
+        File:) that exist, here or on Commons: the categories are Commons's,
+        for a file there, by the file's extended metadata."""
         found: dict[str, FileInfo] = {}
-        for page in self._query_pages(files, prop='imageinfo', iiprop='mime|size'):
+        for page in self._query_pages(files, prop='imageinfo', iiprop='mime|size|extmetadata',
+                                      iiextmetadatafilter='Categories'):
             for info in page.get('imageinfo', [])[:1]:
-                found[page['title']] = FileInfo(str(info.get('mime', '')),
-                                                int(info.get('width', 0)),
-                                                int(info.get('height', 0)))
+                categories = info.get('extmetadata', {}).get('Categories', {}).get('value', '')
+                found[page['title']] = FileInfo(
+                    str(info.get('mime', '')), int(info.get('width', 0)),
+                    int(info.get('height', 0)),
+                    tuple(c for c in str(categories).split('|') if c))
         return found
 
     def categories_with(self, title: str, text: str) -> set[str]:
