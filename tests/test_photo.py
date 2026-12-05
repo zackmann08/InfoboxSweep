@@ -254,3 +254,39 @@ def test_is_biography():
     assert not is_biography('{{WikiProject Architecture}}', requests)
     # "people" in a template that isn't a request doesn't count.
     assert not is_biography('{{Talk header|people}}', requests)
+
+
+MILLER = """{{short description|American politician and businessperson (1903–1979)}}
+{{Infobox person
+| name                      = Charles E. Miller
+| image                     = File:Charles E. Miller Library.jpg
+| caption                   = Charles E. Miller Library
+| occupation                = Businessman
+}}
+'''Charles E. Miller ''' (1902&ndash;1979) was an American politician and businessman.
+"""
+
+
+def test_a_thing_named_after_the_subject_is_not_the_subject():
+    from infoboxsweep.photo import doubt_about_subject, names_subject, shows_a_thing
+    file = 'File:Charles E. Miller Library.jpg'
+    assert not names_subject('Charles E. Miller', file, MILLER)
+    assert shows_a_thing('Charles E. Miller', file, MILLER)
+    # Even as his Wikidata item's image, as it is: a library is a library.
+    assert 'of something else, not Charles E. Miller' in doubt_about_subject(
+        'Charles E. Miller', file, MILLER, wikidata_image=True)
+    for title, name in [('Frank D. Yuengling', 'FRANK D. YUENGLING MANSION'),
+                        ('James A. Campbell (Medal of Honor)',
+                         'James A. Campbell Arlington National Cemetery'),
+                        ('Rao Shekha', 'Maharao shekha statue'),
+                        ('Joanna Vassa', 'Monument to Joanna Vassa, Abney Park Cemetery (02)')]:
+        assert doubt_about_subject(title, f'File:{name}.jpg', '', True), name
+    # Where they are, not what the picture is of.
+    for title, name in [('Joseph Osmundson', 'Joseph Osmundson at the 2026 National Book '
+                         'Awards Finalist Reading (cropped)'),
+                        ('Karnam Malleswari', 'The weightlifter Karnam Malleswari bronze '
+                         "medallist at Humanyun's Tomb")]:
+        assert doubt_about_subject(title, f'File:{name}.jpg', '', False) is None, name
+    # A surname that's also a thing: Arthur Church, John Hall.
+    assert doubt_about_subject('Arthur Church', 'File:Arthur Church 1920.jpg', '', False) is None
+    assert doubt_about_subject('John Hall (MP)', 'File:John Hall.jpg', '', False) is None

@@ -416,15 +416,32 @@ def test_a_biography_whose_photo_does_not_name_its_subject(tmp_path):
     _, report = run(almenar_wiki(), tmp_path)
     assert report.edits == []
     [(title, article, why)] = report.reviews
+    # Its caption names a theater: it's of something else.
     assert why == ('the article is a biography, but its lead image, [[:File:Pabellón del '
-                   "Automóvil.jpg]], doesn't name Francisco Almenar in its file name or "
-                   'caption: is it a photograph of Francisco Almenar?')
+                   'Automóvil.jpg]], is by its file name or caption of something else, not '
+                   'Francisco Almenar: is it a photograph of Francisco Almenar?')
 
 
 def test_a_biographys_wikidata_image_is_of_its_subject(tmp_path):
-    # Its item's image is the subject's, whatever the file is called.
-    _, report = run(almenar_wiki(item_image=True), tmp_path)
+    # Its item's image is the subject's, whatever the file is called: Saad
+    # al-Ateeq's is named in Arabic.
+    wiki = almenar_wiki()
+    wiki.photo('Francisco Almenar', 'File:سعد العتيق 2016.jpg', item='Q5')
+    wiki.page('Francisco Almenar').text = wiki.page('Francisco Almenar').text.replace(
+        '| image = File:Pabellón del Automóvil.jpg', '').replace(
+        '| caption = General View of the Automobile Pavilion, next to the Circo Theater in '
+        '1909', '')
+    _, report = run(wiki, tmp_path)
+    assert len(report.reviews) == 1   # not named, and not its item's image
+    wiki.wikidata = {'Q5': {'File:سعد العتيق 2016.jpg'}}
+    _, report = run(wiki, tmp_path)
     assert len(report.edits) == 1 and report.reviews == []
+
+
+def test_a_wikidata_image_of_a_thing_is_still_a_thing(tmp_path):
+    # Charles E. Miller's item has his library for its image: still a library.
+    _, report = run(almenar_wiki(item_image=True), tmp_path)
+    assert report.edits == [] and 'of something else' in report.reviews[0][2]
 
 
 def test_not_a_biography_needs_no_name(tmp_path):

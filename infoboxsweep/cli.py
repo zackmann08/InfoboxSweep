@@ -213,7 +213,7 @@ def _tree(args: argparse.Namespace, wiki: Any, task: Task) -> int:
 
 def _check(args: argparse.Namespace, wiki: Any, task: Task) -> int:
     from .infobox import lead_section
-    from .photo import is_biography, names_subject
+    from .photo import doubt_about_subject, is_biography
     from .request import remove_requests
     page = wiki.page(args.title)
     talk = page if page.isTalkPage() else page.toggleTalkPage()
@@ -247,12 +247,12 @@ def _check(args: argparse.Namespace, wiki: Any, task: Task) -> int:
               'free photograph, and the lead image is non-free')
     if blocked:
         return 0
-    if (not redirect and task.subject_named and found.found and found.image
-            and not found.wikidata_image and is_biography(talk.text, names)
-            and not names_subject(name, found.image, lead_section(article.text))):
-        print(f'{talk.title()}: request found, but left for a human: the article is a '
-              f'biography, and the lead image doesn\'t name its subject in its file name or '
-              'caption')
+    doubt = (doubt_about_subject(name, found.image, lead_section(article.text),
+                                 found.wikidata_image)
+             if not redirect and task.subject_named and found.found and found.image
+             and is_biography(talk.text, names) else None)
+    if doubt:
+        print(f'{talk.title()}: request found, but left for a human: {doubt}')
         return 0
     if removal.removed or not removal.specific:
         print(f'{talk.title()}: ' + ('; '.join(removal.removed) or f'no {task.request} found'))

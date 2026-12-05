@@ -283,10 +283,17 @@ the article's title, without a parenthetical, particles such as "de" or
 "van", or accents), the page goes to **manual review** ("the article is a
 biography, but its lead image … doesn't name Francisco Almenar …"). Francisco
 Almenar's infobox shows *the Automobile Pavilion*, a building he designed;
-others show a church, a theatre, a pub, a bottle of wine. One exception:
-the photo is the subject's if it's their Wikidata item's image (P18),
-whatever it's called, which covers names in other scripts and photos of
-events. Measured on the 650 edits of the trials, this sends 12 to review,
+others show a church, a theatre, a pub, a bottle of wine. A name doesn't count where the
+file name or caption says the picture is of a *thing*: `Charles E. Miller
+Library.jpg`, `FRANK D. YUENGLING MANSION`, a grave, a statue, a monument, a
+medal (`THING_WORDS`), unless the thing-word comes after "at", "in", "with"
+… (where they are: "Joseph Osmundson at the National Book Awards") or is
+part of their own name (Arthur Church). Such a picture goes to review as "of
+something else". One exception for pictures that don't name them: the photo
+is the subject's if it's their Wikidata item's image (P18), whatever it's
+called, which covers names in other scripts and photos of events. That
+exception doesn't save a picture of a thing: Charles E. Miller's Wikidata
+item has his library for its image too. Measured on the 650 edits of the trials, this sends 12 to review,
 nine of them pictures of something else.
 
 **2. Is it a photograph?** The bot reads the file's name, type and size

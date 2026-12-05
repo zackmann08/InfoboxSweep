@@ -267,15 +267,80 @@ def captions(file: str, lead_text: str) -> list[str]:
     return found
 
 
+# Words that make a name in a file's name or caption a thing's: something
+# named after the subject, or of theirs, not the subject (File:Charles E.
+# Miller Library.jpg, "FRANK D. YUENGLING MANSION.jpg").
+THING_WORDS = frozenset({
+    'library', 'libraries', 'building', 'buildings', 'house', 'houses', 'home', 'mansion',
+    'hall', 'halls', 'tower', 'school', 'college', 'university', 'institute', 'academy',
+    'church', 'cathedral', 'chapel', 'temple', 'mosque', 'synagogue', 'abbey',
+    'museum', 'gallery', 'theatre', 'theater', 'cinema', 'hotel', 'inn', 'pub', 'tavern',
+    'hospital', 'center', 'centre', 'station', 'airport', 'stadium', 'arena', 'park',
+    'garden', 'gardens', 'bridge', 'street', 'avenue', 'road', 'square', 'plaza',
+    'farm', 'estate', 'mill', 'factory', 'company', 'store', 'shop', 'ship', 'uss',
+    'statue', 'bust', 'memorial', 'monument', 'plaque', 'marker', 'grave', 'gravestone',
+    'headstone', 'tombstone', 'tomb', 'cemetery', 'mausoleum', 'medal', 'award',
+    'trophy', 'stamp', 'coin', 'banknote', 'book', 'album', 'cover', 'poster',
+    'tablet', 'graveyard', 'painting', 'sculpture', 'installation', 'castle', 'palace',
+})
+# Where a caption, or a file's name, says where the subject is, or what
+# they're doing: "Joseph Osmundson at the National Book Awards", "Karnam
+# Malleswari ... at Humayun's Tomb".  What follows is somewhere they are,
+# not what the picture is of, so isn't looked at for THING_WORDS.
+_WHERE_RE = re.compile(r' (?:at|in|with|during|speaking|visiting|attending|outside) ')
+
+
+def _texts(file: str, lead_text: str) -> list[str]:
+    """The image's file name and captions, plain."""
+    return [_plain(strip_comments(text)) for text in
+            [file.split(':', 1)[-1].rsplit('.', 1)[0], *captions(file, lead_text)]]
+
+
+def _things(plain: str, title: str) -> set[str]:
+    """The THING_WORDS in what a plain text says the picture is of: before
+    any "at", "in" ... (where it was taken), and not in the subject's own
+    name (Arthur Church, John Hall)."""
+    what = _WHERE_RE.split(f' {plain} ', 1)[0]
+    return (set(what.split()) & THING_WORDS) - name_words(title)
+
+
+def shows_a_thing(title: str, file: str, lead_text: str) -> bool:
+    """Whether the image file's name or caption says it's of a thing: a
+    library, a grave, a statue ... (THING_WORDS), not where someone is ("at
+    the National Book Awards")."""
+    return any(_things(plain, title) for plain in _texts(file, lead_text))
+
+
+def doubt_about_subject(title: str, file: str, lead_text: str,
+                        wikidata_image: bool) -> str | None:
+    """Why a biography's lead image, file, may not be of its subject, or
+    None if it looks to be: its name or caption says it's of a thing (a
+    library named after them, their grave), whatever Wikidata says, as an
+    item's image is sometimes such a picture too (Charles E. Miller's is
+    his library); or it doesn't name them, unless it's their Wikidata item's
+    image."""
+    subject = re.sub(r'\s*\([^)]*\)\s*$', '', title)
+    link = f'[[:{file}]]'
+    if shows_a_thing(title, file, lead_text):
+        return (f'the article is a biography, but its lead image, {link}, is by its file name '
+                f'or caption of something else, not {subject}: is it a photograph of '
+                f'{subject}?')
+    if not wikidata_image and not names_subject(title, file, lead_text):
+        return (f'the article is a biography, but its lead image, {link}, doesn\'t name '
+                f'{subject} in its file name or caption: is it a photograph of {subject}?')
+    return None
+
+
 def names_subject(title: str, file: str, lead_text: str) -> bool:
     """Whether the image file, by its name or its caption in the lead,
-    names the subject of the article title, by any word of their name."""
+    names the subject of the article title, by any word of their name, and
+    not as the name of a thing (a library named after them, their house)."""
     words = name_words(title)
     if not words:
         return True   # nothing to look for: don't hold it against the image
-    texts = [file.split(':', 1)[-1].rsplit('.', 1)[0], *captions(file, lead_text)]
-    for text in texts:
-        plain = _plain(strip_comments(text))
+    for plain in _texts(file, lead_text):
+        if _things(plain, title):
+            continue   # the name, if there, is a thing's
         if words & set(plain.split()):
             return True
         # Run together, as in RostandJean.jpg: the longer words, anywhere.
