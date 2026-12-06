@@ -382,10 +382,22 @@ def test_the_subjects_work_is_not_the_subject():
     ("Strzok's 2018 testimony", False),
     ("Strzok at Bob's house", False),
     ('Harry S Truman in 1945', False),
+    ('Église Sainte-Suzanne in Schaerbeek, designed by Combaz.', True),
+    ("''We Come in Peace'' (2018) by Huma Bhabha at the Hirshhorn", True),
+    ('Self-portrait by Rembrandt, 1660', False),
+    ('Joe Smith, photographed by Annie Leibovitz', False),
 ])
 def test_possessives(caption, thing):
     from infoboxsweep.photo import shows_a_thing
-    title = {'Mary': 'Mary Davys', 'Kass': 'Peter Mandl', 'Harr': 'Harry S. Truman'}.get(
+    title = {'Mary': 'Mary Davys', 'Kass': 'Peter Mandl', 'Harr': 'Harry S. Truman',
+             'Égli': 'Jean Combaz', "''We": 'Huma Bhabha', 'Self': 'Rembrandt',
+             'Joe ': 'Joe Smith'}.get(
         caption[:4], 'Peter Strzok')
     lead = f'[[File:X.jpg|thumb|{caption}]]'
     assert shows_a_thing(title, 'File:X.jpg', lead) is thing
+
+
+def test_a_thing_in_another_language():
+    from infoboxsweep.photo import shows_a_thing
+    file = 'File:Eglise Sainte-Suzanne de Schaerbeek.JPG'
+    assert shows_a_thing('Jean Combaz', file, f'[[{file}|thumb]]')

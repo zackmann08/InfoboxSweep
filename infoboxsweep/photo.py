@@ -332,6 +332,13 @@ THING_WORDS = frozenset({
     'model', 'models', 'mock', 'mockup', 'maquette', 'plan', 'plans', 'design', 'designs',
     'drawing', 'drawings', 'sketch', 'sculptures', 'artwork', 'artworks', 'relief',
     'fresco', 'mosaic', 'window', 'vase', 'furniture',
+    # The same in the languages files are often named in: Jean Combaz's lead
+    # image is File:Eglise Sainte-Suzanne de Schaerbeek.JPG.
+    'eglise', 'iglesia', 'chiesa', 'kirche', 'kerk', 'igreja', 'kosciol', 'kostel',
+    'basilique', 'basilica', 'chateau', 'schloss', 'kasteel', 'castello', 'castillo',
+    'maison', 'villa', 'palais', 'palazzo', 'palacio', 'rathaus', 'stadhuis',
+    'musee', 'museo', 'gare', 'bahnhof', 'pont', 'brucke', 'tombe', 'grab',
+    'denkmal', 'monumento', 'immeuble', 'gebaude', 'edificio',
 })
 # Words after the subject's name in the possessive that still mean a
 # picture of them: "Peter Strzok's official portrait".
@@ -347,11 +354,19 @@ _WHERE_RE = re.compile(r' (?:at|in|with|during|speaking|visiting|attending|outsi
 def _possessive(text: str, title: str) -> str | None:
     """What a text says is the subject's, in the possessive: "Géza Maróti's
     plan of Atlantis mock-up" gives "plan", a picture of something of theirs,
-    not of them; or None, as for "Peter Strzok's official portrait"."""
+    not of them; or "by", for something by them ("designed by Combaz"); or
+    None, as for "Peter Strzok's official portrait" or "Self-portrait by
+    Rembrandt"."""
     decomposed = unicodedata.normalize('NFKD', text)
     bare = ''.join(c for c in decomposed if not unicodedata.combining(c)).lower()
     what = _WHERE_RE.split(f' {bare} ', 1)[0]
+    selfportrait = re.search(r'\bself\W?portrait|autoportrait|selbstbildnis', bare)
     for word in name_words(title):
+        # By them, as in "Église Sainte-Suzanne in Schaerbeek, designed by
+        # Combaz": their work, wherever it is.
+        if not selfportrait and re.search(rf'\bby\s+(?:[\w.]+\s+){{0,3}}?{re.escape(word)}\b',
+                                          bare):
+            return 'by'
         for match in re.finditer(rf'\b{re.escape(word)}[\'’]s?\s+([a-z0-9]+)', what):
             if match.group(1) not in PORTRAIT_WORDS and not match.group(1).isdigit():
                 return match.group(1)

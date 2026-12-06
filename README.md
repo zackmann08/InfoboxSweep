@@ -293,7 +293,10 @@ a model, plan, drawing, sketch, design, fresco or sculpture, or anything
 the file name or caption gives as theirs, in the possessive, as in Géza
 Maróti's "Géza Maróti's plan of Atlantis mock-up" or "Mary Davys' comedy"
 (but not "Peter Strzok's official portrait", or a portrait, photo or
-likeness of theirs). Such a picture goes to review as "of
+likeness of theirs), or *by* them, as in Jean Combaz's "Église Sainte-Suzanne
+in Schaerbeek, designed by Combaz" (but not a self-portrait). Thing-words
+count in the languages files are often named in too: *église*, *Kirche*,
+*palazzo*, *Grab*, *château* … Such a picture goes to review as "of
 something else". One exception for pictures that don't name them: the photo
 is the subject's if it's their Wikidata item's image (P18), whatever it's
 called, which covers names in other scripts and photos of events. That
