@@ -19,12 +19,6 @@
 
 The bot '''only ever removes requests''': it never edits articles, and it never adds anything to a talk page. When it isn't sure, it doesn't guess. It leaves the page alone and lists it on its report page for a human to look at.
 
-* '''Operator:''' [[User:Zackmann08|Zackmann08]]
-* '''Source code:''' [https://github.com/zackmann08/InfoboxSweep github.com/zackmann08/InfoboxSweep] (Python, [[mw:Manual:Pywikibot|Pywikibot]], GPL-3.0)
-* '''Runs on:''' [[wikitech:Help:Toolforge|Toolforge]]
-* '''Emergency stop:''' change [[User:ZackBot/Run]] to anything other than <code>yes</code>. That stops every running task before its next edit.
-* '''Think it got one wrong?''' Every edit summary ends with a ''false positive?'' link. Add the page to the ''False positives'' section of the task's report page, or leave a message at [[User talk:ZackBot]].
-
 __TOC__
 
 == How a run works ==
@@ -139,13 +133,6 @@ Some requests aren't for just any photo, and a lead photo can't be assumed to me
 
 Topic parameters ({{para|1o}}, {{para|1r}}…) and display parameters ({{para|small}}, {{para|date}}, {{para|nocat}}…) ask for nothing in particular, so they don't stop removal.
 
-=== Strict mode ===
-The operator can run the photograph task in an optional, more cautious '''strict mode'''. It is not the default.
-* '''Events:''' articles whose title starts with a year (''2019 West Pokot landslide'') always go to review.
-* '''Biographies''' (identified by the talk page, or by Wikidata as a human): the request comes off only if the lead photo is the subject's own Wikidata image and isn't a picture of a thing.
-
-During the trial, of 650 edits, strict mode would have let through 1 of the 38 that were judged bad or doubtful, instead of 11. In exchange it sent many more pages to review.
-
 == What goes to manual review ==
 The bot never guesses. These pages are listed on the report page for a human:
 * the article doesn't exist;
@@ -167,7 +154,6 @@ Each task keeps its own report page: [[User:ZackBot/InfoboxReport]] and [[User:Z
 ** the number of pages needing review;
 ** how the run ended: finished, stopped by the [[User:ZackBot/Run|Run page]], stopped by the operator, or interrupted.
 * '''Needs manual review.''' This section is cleared when each run starts and lists that run's pages, with the reason for each. On ImageReport, each entry also shows a thumbnail of the lead image so most can be judged at a glance. Non-free images are only linked, per [[WP:NFCC#9]]. After a run finishes, its review count in the Runs table links to a permanent revision of its list, so earlier lists are never lost.
-* '''False positives.''' A section, maintained by hand, where editors can report wrong removals. Every edit summary links to it.
 
 == Safeguards ==
 * '''Emergency stop:''' [[User:ZackBot/Run]] is checked before the run starts, before every edit, and at every progress report. If it doesn't say <code>yes</code>, the run stops. It then makes one last edit to its report row, saying when the Run page was changed and by whom.
