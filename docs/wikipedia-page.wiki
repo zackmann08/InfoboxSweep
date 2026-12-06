@@ -1,0 +1,180 @@
+{{User:ZackBot/Header}}
+'''InfoboxSweep''' is the code behind two of [[User:ZackBot|ZackBot]]'s tasks. Both clear out '''stale requests''': talk pages that still ask for something the article already has.
+
+{| class="wikitable"
+! Task !! Requests it looks at !! It removes the request when the article has… !! Approval !! Report page
+|-
+| '''Infobox requests''' (<code>infoboxsweep</code>)
+| [[:Category:Wikipedia articles with an infobox request]] and all its subcategories
+| an infobox
+| [[Wikipedia:Bots/Requests for approval/ZackBot 10|ZackBot 10]]
+| [[User:ZackBot/InfoboxReport]]
+|-
+| '''Photograph requests''' (<code>imagesweep</code>)
+| [[:Category:Wikipedia requested photographs]] and all its subcategories
+| a photograph of its subject
+| [[Wikipedia:Bots/Requests for approval/ZackBot 15|ZackBot 15]]
+| [[User:ZackBot/ImageReport]]
+|}
+
+The bot '''only ever removes requests''': it never edits articles, and it never adds anything to a talk page. When it isn't sure, it doesn't guess. It leaves the page alone and lists it on its report page for a human to look at.
+
+* '''Operator:''' [[User:Zackmann08|Zackmann08]]
+* '''Source code:''' [https://github.com/zackmann08/InfoboxSweep github.com/zackmann08/InfoboxSweep] (Python, [[mw:Manual:Pywikibot|Pywikibot]], GPL-3.0)
+* '''Runs on:''' [[wikitech:Help:Toolforge|Toolforge]]
+* '''Emergency stop:''' change [[User:ZackBot/Run]] to anything other than <code>yes</code>. That stops every running task before its next edit.
+* '''Think it got one wrong?''' Every edit summary ends with a ''false positive?'' link. Add the page to the ''False positives'' section of the task's report page, or leave a message at [[User talk:ZackBot]].
+
+__TOC__
+
+== How a run works ==
+Both tasks go through the same five steps.
+
+=== 1. Walk the category tree ===
+The bot reads the request category, then every subcategory, then theirs, however deep, and lists each talk page '''once'''.
+* '''De-duplication.''' A talk page in several request categories, such as both a film and a biography category, is checked only once.
+* '''No loops.''' Each category is read once, however many parents it has, so a category that is (through others) its own subcategory can't make the walk go round for ever.
+* '''Stray categories aren't followed.''' The bot only follows subcategories whose name says what the tree is about. For infoboxes the name must contain "infobox". For photographs it must contain "photograph", "photo", "image" or "picture". A subcategory without such a word was most likely added to the tree by mistake. It is listed for review instead of being searched, so the bot can't wander into thousands of unrelated pages.
+* '''Excluded categories.''' [[:Category:Law articles needing an infobox]] is skipped on every infobox run, because its pages need sorting out by hand.
+
+=== 2. Check the article, not the talk page ===
+Category members are talk pages. For each one, the bot checks the article it belongs to (<code>Talk:Foo</code> → <code>Foo</code>). The checks are described [[#Infobox requests: does the article have an infobox?|below for infoboxes]] and [[#Photograph requests: does the article have a photograph of its subject?|below for photographs]].
+
+If the article is a '''redirect''', there is no article that could have an infobox or a photograph, so the request is removed and the edit summary says where the page redirects. A '''missing''' article goes to review.
+
+=== 3. Remove the request ===
+A talk page can ask in three ways, and the bot removes whichever it finds:
+{| class="wikitable"
+! On the talk page !! What the bot does
+|-
+| A WikiProject banner parameter, such as {{para|needs-infobox|yes}} or {{para|needs-photo|yes}}, set to any value that means yes (<code>yes</code>, <code>y</code>, <code>true</code>, <code>1</code>…) || Removes the parameter and leaves the rest of the banner as it was. A parameter set to <code>no</code>, or left empty, is left alone.
+|-
+| {{tl|Infobox requested}}, {{tl|Photo requested}} or {{tl|Image requested}}, under any of their redirects (read from the wiki on each run, so new redirects are picked up) || Removes the template, and its line if nothing else was on it.
+|-
+| The request category added by hand || Removes the category link.
+|}
+
+=== 4. Verify with MediaWiki before saving ===
+Before each save, the bot has MediaWiki parse the talk page as it would look after the edit. This uses <code>action=parse</code>, which saves nothing. If the page would '''still''' be in a request category, the request is coming from somewhere the bot doesn't recognise. The bot then leaves the page untouched and lists it for review.
+
+=== 5. Save, with a summary that says why ===
+Each edit is minor and flagged as a bot edit. Its summary says what was removed and why, and links to the approval and the false-positive section:
+: <code>Removing infobox request (needs-infobox=yes from <nowiki>{{WikiProject Film}}</nowiki>): <nowiki>[[Example]]</nowiki> has an infobox (ZackBot 10 - false positive?)</code>
+: <code>Removing photograph request (<nowiki>{{Photo requested}}</nowiki>): <nowiki>[[Ohio Statehouse]]</nowiki> has a photograph, <nowiki>[[:File:Ohio Statehouse.jpg]]</nowiki> (ZackBot 15 - false positive?)</code>
+
+== Infobox requests: does the article have an infobox? ==
+Checking that an article transcludes [[Template:Infobox]] is not enough. Other templates are built on it too: {{tl|External media}}, some sidebars and some side boxes. An article can therefore transclude it without having an infobox at all. ''[[Beat Generation]]'', ''[[Sayfo]]'' and ''[[Virgil Fox]]'' are examples.
+
+So an article '''has an infobox''' only if '''both''' of these are true:
+# '''An infobox is called in the lead section''' (the wikitext above the first heading). That means one of:
+#* a template whose name starts with "Infobox", such as {{tl|Infobox person}};
+#* a template that redirects to one, such as {{tl|Film infobox}} → {{tl|Infobox film}};
+#* one of the infobox families with other names: the taxoboxes, {{tl|Speciesbox}}, {{tl|Chembox}} and {{tl|Drugbox}}.
+# '''It actually renders.''' MediaWiki must report that the article transcludes [[Template:Infobox]] or [[Module:Infobox]], [[Template:Infobox3cols]] or [[Module:Infobox3cols]], or one of the infobox families.
+
+Some calls don't count as infoboxes:
+* calls inside comments or <code><nowiki><nowiki></nowiki></code>;
+* {{tl|Infobox requested}} itself;
+* {{tl|Infobox designation list}}, which lists a building's heritage designations (as on ''[[Gosford House]]'');
+* {{tl|Infobox Chinese}}, which is a box of a name in Chinese scripts.
+
+An article whose only "infobox" is one of these has no infobox.
+
+{| class="wikitable"
+! The article !! Result
+|-
+| Calls an infobox in its lead, and the infobox renders || '''Request removed'''
+|-
+| Calls no infobox, even if it transcludes Template:Infobox through something else || Request stays
+|-
+| Calls an infobox in its lead that doesn't render (a broken or missing template) || Manual review
+|-
+| Calls an infobox only further down the article || Manual review: is it the article's infobox, or one for a section?
+|}
+
+== Photograph requests: does the article have a photograph of its subject? ==
+This is the harder task. The bot can't see what a picture shows, so it is deliberately cautious. It looks at '''one image only, the article's lead image''', and the image must pass every check below. If any check fails, the request either stays, or the page goes to a human.
+
+=== Which image? ===
+* '''The lead image, as chosen by MediaWiki.''' The [[mw:Extension:PageImages|PageImages]] extension picks the image that represents each article in search results, link previews and the apps. On the English Wikipedia it only picks images from the lead section. It never picks images marked <code>notpageimage</code>, such as the icons in navboxes, maintenance templates and {{tl|Commons category}}. An image further down the article never counts. An article with no lead image has no photograph.
+* '''It must be the article's own image.''' The lead section's wikitext must name the file: in the infobox's {{para|image}}, in a <code><nowiki>[[File:…]]</nowiki></code> link, in {{tl|Multiple image}} and so on. Images brought in by templates don't count. On ''[[Ted Raicer]]'', for example, the lead image was the {{tl|Wargaming}} sidebar's picture. The one exception is an infobox that fetches the subject's photo from Wikidata (<code><nowiki>image = {{#statements:P18}}</nowiki></code> and similar). That counts if the lead image is the Wikidata item's image.
+* '''If there's an infobox, the photo must be in it.''' A picture beside an infobox that has no image is often of something connected to the subject rather than the subject, such as a building, a medal or an artwork. Such pages go to review. An article with no infobox is unaffected: a photo in its lead counts.
+
+=== Is it a photograph? ===
+{| class="wikitable"
+! The lead image !! Result
+|-
+| An SVG, or not an image at all (a video, a PDF, a sound file) || Not a photograph
+|-
+| Under 200 pixels on its longer side || Not a photograph (an icon)
+|-
+| Its file name says it isn't a photo: ''map'', ''locator'', ''flag'', ''logo'', ''icon'', ''seal'', ''emblem'', ''insignia'', ''coat of arms'', ''signature'', ''diagram'', ''chart'', ''plan'', ''placeholder'', ''silhouette'', ''screenshot'', ''cover'', ''poster''… || Not a photograph
+|-
+| Its file name says it's a scanned document: ''certificate'', ''register'', ''letter'', ''manuscript'', ''score'', ''newspaper'', ''obituary'', ''programme''…, and Dutch or German document words inside longer words (''overlijdensaangifte'', ''geboorteakte'', ''Urkunde'') || Not a photograph
+|-
+| The file's (Commons) categories say it's a signature, logo, coat of arms, map, diagram, emblem, insignia or document. ''File:Yuta Shimozawa2.jpg'' is named after him but filed under "Signatures of people from Japan". Categories of ''photographs of'' such things don't count. || Not a photograph
+|-
+| A PNG or GIF || Manual review: these are mostly screenshots, scans and drawings, but sometimes photographs
+|-
+| A full-size JPEG (or TIFF, WebP, HEIF) || A photograph
+|}
+File-name words are matched as whole words, so ''Mapperley Park.jpg'' is not a map.
+
+=== Is it of the subject? (biographies) ===
+If the talk page marks the article as a biography, with {{tl|WikiProject Biography}} or a request for photographs of people, the photo should show the person. A portrait almost always names its subject, so:
+* the file name or the caption must contain the person's name. Particles such as "de" or "van", accents and run-together names like ''StrzokPeter.jpeg'' are handled. Otherwise the page goes to review. For example, ''[[Francisco Almenar]]'''s infobox showed a building he designed.
+* A name doesn't count if the file name or caption says the picture is of a '''thing''': a library, house, church, grave, statue, monument, medal, book cover and so on. ''File:Charles E. Miller Library.jpg'' is an example. Words that only say where the person is ("Joseph Osmundson ''at'' the National Book Awards") are ignored, as are words that are part of the person's own name (Arthur Church).
+* If the photo doesn't name the person but is their '''Wikidata image''' ([[d:Property:P18|P18]]), it counts. This covers names in other scripts. It never rescues a picture of a thing.
+
+=== Free or non-free ===
+A non-free photo counts as much as a free one. The exception is a request that specifically asks for a free photo ({{para|free|yes}}): if the lead photo is non-free, the page goes to review.
+
+=== Requests for something in particular ===
+Some requests aren't for just any photo, and a lead photo can't be assumed to meet them. These are left alone and sent to review, with what was asked for:
+* {{para|reason}} or similar text describing what's wanted. ''[[Kurt Cobain]]'''s request, for example, asks for a better photo than the current blurry ones.
+* {{para|of}} (a photo of something specific) or {{para|in}} (a photo taken in a specific place).
+* an unnamed value that isn't one of the tree's topics. {{tlx|Photo requested|musicians}} is a topic. {{tlx|Photo requested|the interior}} is a description.
+* a banner's {{para|photo-details}} or similar parameter.
+
+Topic parameters ({{para|1o}}, {{para|1r}}…) and display parameters ({{para|small}}, {{para|date}}, {{para|nocat}}…) ask for nothing in particular, so they don't stop removal.
+
+=== Strict mode ===
+The operator can run the photograph task in an optional, more cautious '''strict mode'''. It is not the default.
+* '''Events:''' articles whose title starts with a year (''2019 West Pokot landslide'') always go to review.
+* '''Biographies''' (identified by the talk page, or by Wikidata as a human): the request comes off only if the lead photo is the subject's own Wikidata image and isn't a picture of a thing.
+
+During the trial, of 650 edits, strict mode would have let through 1 of the 38 that were judged bad or doubtful, instead of 11. In exchange it sent many more pages to review.
+
+== What goes to manual review ==
+The bot never guesses. These pages are listed on the report page for a human:
+* the article doesn't exist;
+* an infobox that doesn't render, or one that appears only lower in the article;
+* the article has what was asked for, but the bot couldn't find the request on the talk page;
+* after the bot's change, the talk page would still be in a request category;
+* the category member isn't a talk page (the bot doesn't edit articles);
+* a subcategory whose name doesn't fit the tree (not followed);
+* for photographs: a PNG or GIF lead image, a picture beside an image-less infobox, a biography photo that doesn't name the person or shows a thing, a request for something in particular, or a request for a free photo when the lead photo is non-free;
+* any error, such as a failed save.
+
+These pages are '''skipped''' without being listed: talk pages that are gone or are redirects, talk pages that exclude the bot with {{tl|bots}} or {{tl|nobots}}, and talk pages that no longer ask (they were fixed after the category listing was made). Articles that don't have what was asked for are simply counted, and their requests stay.
+
+== Report pages ==
+Each task keeps its own report page: [[User:ZackBot/InfoboxReport]] and [[User:ZackBot/ImageReport]].
+* '''Runs table.''' Each run adds a row as soon as it starts. The row is updated after the category walk and every half hour, and completed at the end with:
+** start and finish times, and the run's duration;
+** the numbers of categories, talk pages found, pages checked and pages changed;
+** the number of pages needing review;
+** how the run ended: finished, stopped by the [[User:ZackBot/Run|Run page]], stopped by the operator, or interrupted.
+* '''Needs manual review.''' This section is cleared when each run starts and lists that run's pages, with the reason for each. On ImageReport, each entry also shows a thumbnail of the lead image so most can be judged at a glance. Non-free images are only linked, per [[WP:NFCC#9]]. After a run finishes, its review count in the Runs table links to a permanent revision of its list, so earlier lists are never lost.
+* '''False positives.''' A section, maintained by hand, where editors can report wrong removals. Every edit summary links to it.
+
+== Safeguards ==
+* '''Emergency stop:''' [[User:ZackBot/Run]] is checked before the run starts, before every edit, and at every progress report. If it doesn't say <code>yes</code>, the run stops. It then makes one last edit to its report row, saying when the Run page was changed and by whom.
+* '''Respects''' {{tl|bots}} and {{tl|nobots}}.
+* '''Edits only article talk pages''' (namespace 1), and only removes requests.
+* '''Verified with MediaWiki''' before every save (see [[#4. Verify with MediaWiki before saving|step 4]]).
+* '''Bot flag required:''' a live run refuses to start without it, except for approved BRFA trials, whose edit summaries begin "BRFA trial:".
+* '''Rate limited:''' edits are at least 10 seconds apart, and the bot backs off when the servers are lagged.
+* '''Fails safe:''' an error on one page is logged and reported, and the run carries on. It stops after five failures in a row, or at the first error that every save would hit, such as a block or a read-only wiki.
+* '''Clean stops:''' when the operator stops a run, it stops before its next edit and still records on its report page that it was stopped early.
+* '''No checkpoints needed:''' fixed talk pages leave the category, so the next run only finds what's left.

@@ -722,6 +722,13 @@ Options for `run`:
 `run` exits with 0 when it finishes, 1 if any page had an error or the run
 stopped part way, and 2 if it refused to start.
 
+## Documentation on Wikipedia
+
+[`docs/wikipedia-page.wiki`](docs/wikipedia-page.wiki) is the bot's documentation
+page for Wikipedia editors: what the tasks do and the rules they follow, in
+wikitext to paste onto the wiki. Keep it up to date with any change to how the
+bot decides, what it edits or how it reports.
+
 ## Development
 
 Before pushing, run the same checks GitHub runs:
