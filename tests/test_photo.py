@@ -356,3 +356,36 @@ def test_commons_categories_that_say_it_is_not_a_photograph():
                      'Album covers', 'Yuta Shimozawa', 'Completed non-free use rationale logo '
                      'transclusions', 'National Register of Historic Places with known IDs']:
         assert not_a_photo_category([category]) is None, category
+
+
+MAROTI = """{{Short description|Hungarian architect, sculptor, painter, and applied artist}}
+[[File:Maróti-Atlantisz 1.jpg|thumb|Géza Maróti's plan of Atlantis mock-up]]{{One source}}
+'''Géza Maróti''' (1875-1941) was a Hungarian architect, sculptor, painter, and applied artist.
+"""
+
+
+def test_the_subjects_work_is_not_the_subject():
+    from infoboxsweep.photo import doubt_about_subject, shows_a_thing
+    # The caption names him, but in the possessive: the picture is of his
+    # plan, not of him; even if it were his Wikidata image.
+    file = 'File:Maróti-Atlantisz 1.jpg'
+    assert shows_a_thing('Géza Maróti', file, MAROTI)
+    for wikidata_image in (False, True):
+        assert 'of something else, not Géza Maróti' in doubt_about_subject(
+            'Géza Maróti', file, MAROTI, wikidata_image=wikidata_image)
+
+
+@pytest.mark.parametrize('caption, thing', [
+    ("Mary Davys' comedy ''The Northern Heiress''", True),
+    ('Kassandra, one of Mandl’s sculptures', True),
+    ("Peter Strzok's official portrait", False),
+    ("Strzok's 2018 testimony", False),
+    ("Strzok at Bob's house", False),
+    ('Harry S Truman in 1945', False),
+])
+def test_possessives(caption, thing):
+    from infoboxsweep.photo import shows_a_thing
+    title = {'Mary': 'Mary Davys', 'Kass': 'Peter Mandl', 'Harr': 'Harry S. Truman'}.get(
+        caption[:4], 'Peter Strzok')
+    lead = f'[[File:X.jpg|thumb|{caption}]]'
+    assert shows_a_thing(title, 'File:X.jpg', lead) is thing

@@ -327,12 +327,35 @@ THING_WORDS = frozenset({
     'headstone', 'tombstone', 'tomb', 'cemetery', 'mausoleum', 'medal', 'award',
     'trophy', 'stamp', 'coin', 'banknote', 'book', 'album', 'cover', 'poster',
     'tablet', 'graveyard', 'painting', 'sculpture', 'installation', 'castle', 'palace',
+    # Their work: Géza Maróti's lead image is "Géza Maróti's plan of Atlantis
+    # mock-up".
+    'model', 'models', 'mock', 'mockup', 'maquette', 'plan', 'plans', 'design', 'designs',
+    'drawing', 'drawings', 'sketch', 'sculptures', 'artwork', 'artworks', 'relief',
+    'fresco', 'mosaic', 'window', 'vase', 'furniture',
 })
+# Words after the subject's name in the possessive that still mean a
+# picture of them: "Peter Strzok's official portrait".
+PORTRAIT_WORDS = frozenset({'portrait', 'official', 'photo', 'photograph', 'picture',
+                            'headshot', 'self', 'selfportrait', 'likeness', 'image'})
 # Where a caption, or a file's name, says where the subject is, or what
 # they're doing: "Joseph Osmundson at the National Book Awards", "Karnam
 # Malleswari ... at Humayun's Tomb".  What follows is somewhere they are,
 # not what the picture is of, so isn't looked at for THING_WORDS.
 _WHERE_RE = re.compile(r' (?:at|in|with|during|speaking|visiting|attending|outside) ')
+
+
+def _possessive(text: str, title: str) -> str | None:
+    """What a text says is the subject's, in the possessive: "Géza Maróti's
+    plan of Atlantis mock-up" gives "plan", a picture of something of theirs,
+    not of them; or None, as for "Peter Strzok's official portrait"."""
+    decomposed = unicodedata.normalize('NFKD', text)
+    bare = ''.join(c for c in decomposed if not unicodedata.combining(c)).lower()
+    what = _WHERE_RE.split(f' {bare} ', 1)[0]
+    for word in name_words(title):
+        for match in re.finditer(rf'\b{re.escape(word)}[\'’]s?\s+([a-z0-9]+)', what):
+            if match.group(1) not in PORTRAIT_WORDS and not match.group(1).isdigit():
+                return match.group(1)
+    return None
 
 
 def _texts(file: str, lead_text: str) -> list[str]:
@@ -353,7 +376,10 @@ def shows_a_thing(title: str, file: str, lead_text: str) -> bool:
     """Whether the image file's name or caption says it's of a thing: a
     library, a grave, a statue ... (THING_WORDS), not where someone is ("at
     the National Book Awards")."""
-    return any(_things(plain, title) for plain in _texts(file, lead_text))
+    if any(_things(plain, title) for plain in _texts(file, lead_text)):
+        return True
+    raw = [file.split(':', 1)[-1].rsplit('.', 1)[0], *captions(file, lead_text)]
+    return any(_possessive(strip_comments(text), title) for text in raw)
 
 
 def is_event(title: str) -> bool:
