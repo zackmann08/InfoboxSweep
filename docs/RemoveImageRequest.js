@@ -13,17 +13,14 @@
  *   - a requested-photographs category added by hand.
  * It shows what it will remove and asks before saving.
  *
- * Usage, in your common.js:
+ * Usage: put this page at User:Zackmann08/scripts/RemoveImageRequest.js
+ * and add one line to your common.js:
  *
- *   mw.loader.getScript( mw.util.wikiScript() + '?title=User:Zackmann08/scripts/Helper.js&action=raw&ctype=text/javascript' ).done( function () {
- *       mw.loader.getScript( mw.util.wikiScript() + '?title=User:Zackmann08/scripts/RemoveImageRequest.js&action=raw&ctype=text/javascript' ).done( function () {
- *           jQuery( document ).ready( function () {
- *               if ( isImageRequestPage() ) {
- *                   addParamButton( 'removeImageRequest', 'Remove Image Request', 'Remove Request', RemoveImageRequest );
- *               }
- *           } );
- *       } );
- *   } );
+ *   importScript( 'User:Zackmann08/scripts/RemoveImageRequest.js' );
+ *
+ * It loads User:Zackmann08/scripts/Helper.js itself, and uses its
+ * addParamButton to add the button on every article talk page with a
+ * photograph request (one in a requested-photographs category).
  */
 
 /* global mw, jQuery */
@@ -264,3 +261,16 @@ function RemoveImageRequest() {
 		} );
 	} );
 }
+
+// Add the button, with Helper.js's addParamButton, on article talk pages
+// with a photograph request.
+mw.loader.using( [ 'mediawiki.util' ] ).then( function () {
+	if ( !isImageRequestPage() ) {
+		return;
+	}
+	mw.loader.getScript( mw.util.wikiScript() + '?title=User:Zackmann08/scripts/Helper.js&action=raw&ctype=text/javascript' ).done( function () {
+		jQuery( document ).ready( function () {
+			addParamButton( 'removeImageRequest', 'Remove Image Request', 'Remove Request', RemoveImageRequest );
+		} );
+	} );
+} );
