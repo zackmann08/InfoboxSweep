@@ -11,7 +11,7 @@
  *     redirects (read from the wiki), whatever its parameters say: you have
  *     checked the page by hand;
  *   - a requested-photographs category added by hand.
- * It shows what it will remove and asks before saving.
+ * It saves straight away, with what it removed in the edit summary.
  *
  * Usage: put this page at User:Zackmann08/scripts/RemoveImageRequest.js
  * and add one line to your common.js:
@@ -230,7 +230,7 @@ function imageRequestTemplateNames( api ) {
 	} );
 }
 
-/** The button: show what will come off the talk page, ask, and save. */
+/** The button: take the requests off the talk page and save. */
 function RemoveImageRequest() {
 	mw.loader.using( [ 'mediawiki.api', 'mediawiki.util' ] ).then( function () {
 		var api = new mw.Api(),
@@ -242,19 +242,16 @@ function RemoveImageRequest() {
 				if ( !result.removed.length ) {
 					return jQuery.Deferred().reject( 'none' );
 				}
-				if ( !window.confirm( 'Remove from this talk page:\n\n• ' + result.removed.join( '\n• ' ) ) ) {
-					return jQuery.Deferred().reject( 'cancelled' );
-				}
 				summary = 'Removing photograph request (' + result.removed.join( '; ' ) +
 					'): [[' + article + ']] has a photograph (checked by hand)';
 				return { text: result.text, summary: summary.slice( 0, 490 ), minor: true };
 			} ).then( function () {
-				mw.notify( 'Photograph request removed.' );
+				mw.notify( 'Photograph request removed.', { type: 'success' } );
 				window.location.reload();
 			}, function ( error ) {
 				if ( error === 'none' ) {
 					mw.notify( 'No photograph request found on this page.', { type: 'warn' } );
-				} else if ( error !== 'cancelled' ) {
+				} else {
 					mw.notify( 'Could not save: ' + error, { type: 'error' } );
 				}
 			} );
