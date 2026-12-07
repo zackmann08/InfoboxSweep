@@ -103,12 +103,13 @@ class FileInfo:
 # Commons categories that say a file isn't a photograph: a signature
 # (File:Yuta Shimozawa2.jpg, in Yuta Shimozawa's infobox, is filed under
 # "Signatures of people from Japan"), a logo, a coat of arms, a map, a
-# document, an insignia.  Categories of photographs of such things
-# ("Photographs of the national flag of Cyprus") don't count.
+# document, an insignia, a cartoon ("Political cartoons of Ireland").
+# Categories of photographs of such things ("Photographs of the national
+# flag of Cyprus") don't count.
 _NOT_PHOTO_CATEGORY_RE = re.compile(
     r'^(?:signatures\b|pd signature|pd textlogo|text logos\b|coats of arms\b|locator maps\b'
     r'|diagrams\b|emblems?\b)'
-    r'|\b(?:logos|maps|insignia|documents)\b', re.IGNORECASE)
+    r'|\b(?:logos|maps|insignia|documents|cartoons|caricatures)\b', re.IGNORECASE)
 _PHOTOGRAPHS_CATEGORY_RE = re.compile(r'^(?:photographs|photos)\b', re.IGNORECASE)
 
 
@@ -332,6 +333,11 @@ THING_WORDS = frozenset({
     'model', 'models', 'mock', 'mockup', 'maquette', 'plan', 'plans', 'design', 'designs',
     'drawing', 'drawings', 'sketch', 'sculptures', 'artwork', 'artworks', 'relief',
     'fresco', 'mosaic', 'window', 'vase', 'furniture',
+    # A cartoonist's or an artist's prints: Thomas Fitzpatrick (cartoonist)'s
+    # lead image is '"The Frankenstein of Hatfield", cartoon of Lord Salisbury'.
+    'cartoon', 'cartoons', 'caricature', 'caricatures', 'illustration', 'illustrations',
+    'engraving', 'engravings', 'lithograph', 'lithographs', 'etching', 'etchings',
+    'woodcut', 'woodcuts', 'comic', 'comics',
     # The same in the languages files are often named in: Jean Combaz's lead
     # image is File:Eglise Sainte-Suzanne de Schaerbeek.JPG.
     'eglise', 'iglesia', 'chiesa', 'kirche', 'kerk', 'igreja', 'kosciol', 'kostel',

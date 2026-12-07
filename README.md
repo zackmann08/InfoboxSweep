@@ -289,7 +289,8 @@ Library.jpg`, `FRANK D. YUENGLING MANSION`, a grave, a statue, a monument, a
 medal (`THING_WORDS`), unless the thing-word comes after "at", "in", "with"
 … (where they are: "Joseph Osmundson at the National Book Awards") or is
 part of their own name (Arthur Church). So does a picture of their *work*:
-a model, plan, drawing, sketch, design, fresco or sculpture, or anything
+a model, plan, drawing, sketch, design, fresco or sculpture, a cartoon,
+caricature, illustration, engraving or lithograph, or anything
 the file name or caption gives as theirs, in the possessive, as in Géza
 Maróti's "Géza Maróti's plan of Atlantis mock-up" or "Mary Davys' comedy"
 (but not "Peter Strzok's official portrait", or a portrait, photo or
@@ -325,7 +326,7 @@ registration of death, as on Gerrit Jan van Eijken; `Urkunde`;
 The file's own categories count too, Commons's for a file there, as
 Wikipedia reports them with the file's type and size (no extra request).
 A file in a category of signatures, logos, coats of arms, maps, documents,
-insignia or emblems isn't a photograph, whatever it's called: Yuta
+insignia, emblems, cartoons or caricatures isn't a photograph, whatever it's called: Yuta
 Shimozawa's infobox image, `File:Yuta Shimozawa2.jpg`, is filed under
 "Signatures of people from Japan". Categories of photographs of such things
 ("Photographs of the national flag of Cyprus") don't count, nor do posters,

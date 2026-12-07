@@ -401,3 +401,23 @@ def test_a_thing_in_another_language():
     from infoboxsweep.photo import shows_a_thing
     file = 'File:Eglise Sainte-Suzanne de Schaerbeek.JPG'
     assert shows_a_thing('Jean Combaz', file, f'[[{file}|thumb]]')
+
+
+FITZPATRICK = """[[File:1893-05-06 Fitzpatrick Frankenstein of Hatfield.jpg|thumb|
+"The Frankenstein of Hatfield", cartoon of [[Lord Salisbury]], 1893]]
+'''Thomas Fitzpatrick''' (27 March 1860 &ndash; 16 July 1912) was an Irish political cartoonist.
+"""
+
+
+def test_a_cartoonists_cartoon_is_not_of_them():
+    from infoboxsweep.photo import doubt_about_subject
+    file = 'File:1893-05-06 Fitzpatrick Frankenstein of Hatfield.jpg'
+    assert 'of something else' in doubt_about_subject(
+        'Thomas Fitzpatrick (cartoonist)', file, FITZPATRICK, wikidata_image=False)
+
+
+def test_a_cartoon_by_its_category_is_no_photograph():
+    from infoboxsweep.photo import not_a_photo_category
+    assert not_a_photo_category(['PD US', 'Political cartoons of Ireland']) == (
+        'Political cartoons of Ireland')
+    assert not_a_photo_category(['Cartoonists from Ireland']) is None
