@@ -8,7 +8,7 @@ them the bot relies on.
 
 import logging
 from collections.abc import Iterable, Iterator
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 import pywikibot
@@ -227,6 +227,26 @@ class Wiki:
                     int(info.get('height', 0)),
                     tuple(c for c in str(categories).split('|') if c))
         return found
+
+    def removals_since(self, user: str, since: datetime,
+                       phrase: str) -> dict[str, tuple[datetime, int]]:
+        """The talk pages user has edited since since with phrase in the
+        edit summary ("Removing photograph request"), each with its latest
+        such edit's time and revision: one request for every 500 edits."""
+        found: dict[str, tuple[datetime, int]] = {}
+        request: dict[str, Any] = dict(
+            action='query', list='usercontribs', ucuser=user, ucnamespace=1,
+            ucend=since.strftime('%Y-%m-%dT%H:%M:%SZ'), uclimit='max',
+            ucprop='title|timestamp|comment|ids', formatversion=2)
+        while True:
+            data = self.site.simple_request(**request).submit()
+            for edit in data.get('query', {}).get('usercontribs', []):
+                if phrase in edit.get('comment', '') and edit['title'] not in found:
+                    when = datetime.strptime(edit['timestamp'], '%Y-%m-%dT%H:%M:%SZ')
+                    found[edit['title']] = (when.replace(tzinfo=UTC), edit['revid'])
+            if 'continue' not in data:
+                return found
+            request.update(data['continue'])
 
     def categories_with(self, title: str, text: str) -> set[str]:
         """The categories, with Category:, the page title would be in with

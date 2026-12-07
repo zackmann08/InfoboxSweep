@@ -610,3 +610,44 @@ def test_no_link_without_the_revision(tmp_path):
     bot.report.account = 'ExampleBot'
     bot._link_review_list('User:ExampleBot/InfoboxReport', now=START, result=None)
     assert wiki.report_page.saved == []
+
+
+# -- not removing a request twice ---------------------------------------------
+
+def test_a_request_put_back_goes_to_review(tmp_path):
+    # The bot took the request off Talk:Example two months ago, and someone
+    # has put it back: a human decides, rather than the bot edit-warring.
+    wiki = film_wiki()
+    wiki.removals = {'Talk:Example': (START - timedelta(days=60), 1234),
+                     'Talk:Old': (START - timedelta(days=200), 99)}
+    _, report = run(wiki, tmp_path, live=True)
+    assert report.edits == [] and 'Talk:Example' not in wiki.saves
+    assert ('Talk:Example', 'Example',
+            'the article has an infobox, but the bot already took the infobox request off this '
+            'talk page on 2026-09-08 ([[Special:Diff/1234]]) and it has been asked for again: '
+            'the bot does not remove a request twice within 183 days') in report.reviews
+    [(user, since, phrase)] = wiki.removals_asked
+    assert user == 'ExampleBot' and phrase == 'Removing infobox request'
+    assert timedelta(0) <= since - (START - timedelta(days=183)) < timedelta(minutes=5)
+
+
+def test_a_removal_long_ago_does_not_count(tmp_path):
+    wiki = film_wiki()
+    wiki.removals = {'Talk:Example': (START - timedelta(days=200), 1234)}
+    _, report = run(wiki, tmp_path)
+    assert [edit.talk for edit in report.edits] == ['Talk:Example']
+
+
+def test_repeat_days_zero_turns_it_off(tmp_path):
+    wiki = film_wiki()
+    wiki.removals = {'Talk:Example': (START - timedelta(days=1), 1234)}
+    _, report = run(wiki, tmp_path, repeat_days=0)
+    assert [edit.talk for edit in report.edits] == ['Talk:Example']
+    assert wiki.removals_asked == []
+
+
+def test_a_dry_run_looks_at_zackbots_edits(tmp_path):
+    wiki = film_wiki()
+    run(wiki, tmp_path)
+    [(user, _, _)] = wiki.removals_asked
+    assert user == 'ZackBot'

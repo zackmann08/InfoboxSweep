@@ -260,3 +260,27 @@ def test_wikidata_humans():
     wiki = Wiki(site)
     wiki.wikidata_images(['Q1', 'Q2', 'Q3'])
     assert wiki.humans == {'Q1'}
+
+
+def test_removals_since():
+    from datetime import UTC, datetime
+    site = StubSite()
+    site.responses = [
+        {'query': {'usercontribs': [
+            {'title': 'Talk:A', 'timestamp': '2026-11-01T10:00:00Z', 'revid': 3,
+             'comment': 'BRFA trial: Removing photograph request ({{Photo requested}}): ...'},
+            {'title': 'Talk:B', 'timestamp': '2026-10-01T10:00:00Z', 'revid': 2,
+             'comment': 'Removing infobox request (...)'}]},
+         'continue': {'uccontinue': '20261001|2', 'continue': '-||'}},
+        {'query': {'usercontribs': [
+            {'title': 'Talk:A', 'timestamp': '2026-09-01T10:00:00Z', 'revid': 1,
+             'comment': 'Removing photograph request (...)'},
+            {'title': 'Talk:C', 'timestamp': '2026-08-01T10:00:00Z', 'revid': 0}]}},
+    ]
+    since = datetime(2026, 6, 1, tzinfo=UTC)
+    assert Wiki(site).removals_since('ZackBot', since, 'Removing photograph request') == {
+        'Talk:A': (datetime(2026, 11, 1, 10, tzinfo=UTC), 3)}
+    first, second = (call[1] for call in site.calls)
+    assert first['list'] == 'usercontribs' and first['ucuser'] == 'ZackBot'
+    assert first['ucnamespace'] == 1 and first['ucend'] == '2026-06-01T00:00:00Z'
+    assert second['uccontinue'] == '20261001|2'

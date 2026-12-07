@@ -141,6 +141,7 @@ The bot never guesses. These pages are listed on the report page for a human:
 * the article has what was asked for, but the bot couldn't find the request on the talk page;
 * after the bot's change, the talk page would still be in a request category;
 * the category member isn't a talk page (the bot doesn't edit articles);
+* the bot already removed a request from the talk page in the last six months, and it has been put back;
 * a subcategory whose name doesn't fit the tree (not followed);
 * for photographs: a PNG or GIF lead image, a picture beside an image-less infobox, a biography photo that doesn't name the person or shows a thing, a request for something in particular, or a request for a free photo when the lead photo is non-free;
 * any error, such as a failed save.
@@ -159,6 +160,7 @@ Each task keeps its own report page: [[User:ZackBot/InfoboxReport]] and [[User:Z
 == Safeguards ==
 * '''Emergency stop:''' [[User:ZackBot/Run]] is checked before the run starts, before every edit, and at every progress report. If it doesn't say <code>yes</code>, the run stops. It then makes one last edit to its report row, saying when the Run page was changed and by whom.
 * '''Respects''' {{tl|bots}} and {{tl|nobots}}.
+* '''No edit wars:''' the bot never takes a request off the same talk page twice within six months. If a request it removed has been put back, the page goes to manual review with a link to the bot's earlier edit.
 * '''Edits only article talk pages''' (namespace 1), and only removes requests.
 * '''Verified with MediaWiki''' before every save (see [[#4. Verify with MediaWiki before saving|step 4]]).
 * '''Bot flag required:''' a live run refuses to start without it, except for approved BRFA trials, whose edit summaries begin "BRFA trial:".

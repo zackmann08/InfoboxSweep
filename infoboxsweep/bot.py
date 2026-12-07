@@ -58,6 +58,7 @@ SUMMARY_LIMIT = 400   # characters; MediaWiki cuts summaries at 500 bytes
 FATAL_SAVE_ERRORS = ('UserBlockedError', 'NoUsernameError', 'ReadOnlyError')
 
 TALK_NS = 1
+DEFAULT_ACCOUNT = 'ZackBot'   # whose edits a dry run looks at
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,9 @@ class Options:
     shuffle: bool = False                   # go through the tree's pages in a random order
     seed: int | None = None                 # for the shuffle; default: a random one
     strict: bool = False                    # photographs: events and biographies stricter
+    repeat_days: int = 183                  # don't remove a request again from a talk page
+                                            # the bot removed one from in this many days;
+                                            # 0: no such check
 
 
 class Stopped(Exception):
@@ -138,6 +142,9 @@ class Bot:
         self.logged = 0   # how many of report.edits the edit log has
         self.saved_revisions: dict[str, int] = {}   # each of the bot's pages, as last saved
         self.log_heading: str | None = None   # this run's section of the edit log, once made
+        # Talk pages the bot removed this task's request from lately: the
+        # time and revision of the latest.
+        self.recent_removals: dict[str, tuple[datetime, int]] = {}
 
     def run(self) -> Report:
         """Do the run, and write the report.  Never raises: why the run
@@ -204,6 +211,7 @@ class Bot:
         if self.options.live:
             self._preflight()
         self.request_names = self.task.request_names(self.wiki)
+        self._load_recent_removals()
         titles = self._titles()
         done = 0
         for start in range(0, len(titles), BATCH):
@@ -214,6 +222,21 @@ class Bot:
             self._maybe_report_progress()
         if done < len(titles) and self._limit_reached():
             log.info('Finished early: %s', self.report.ended_early)
+
+    def _load_recent_removals(self) -> None:
+        """The talk pages the bot has taken this task's request off in the
+        last repeat_days days, by its contributions.  If a request is back
+        on one, someone has put it back: the bot leaves it to a human
+        rather than take it off again and edit-war."""
+        days = self.options.repeat_days
+        if not days:
+            return
+        account = self.report.account or DEFAULT_ACCOUNT
+        since = self.now() - timedelta(days=days)
+        self.recent_removals = self.wiki.removals_since(
+            account, since, f'Removing {self.task.request}')
+        log.info('%s took %s off %d talk page(s) in the last %d days', account,
+                 f'{self.task.request}s', len(self.recent_removals), days)
 
     def _limit_reached(self) -> bool:
         """Whether --limit or --max-edits has been reached; if so, the
@@ -456,6 +479,13 @@ class Bot:
             self._request_not_found(talk, name, has)
         elif not talk.botMayEdit():
             self.report.skip(title, 'excludes the bot with {{bots}} or {{nobots}}')
+        elif title in self.recent_removals:
+            when, revid = self.recent_removals[title]
+            self.report.review(title, name, f'the article {has}, but the bot already took '
+                               f'the {self.task.request} off this talk '
+                               f'page on {when:%Y-%m-%d} ([[Special:Diff/{revid}]]) and it has '
+                               'been asked for again: the bot does not remove a request twice '
+                               f'within {self.options.repeat_days} days')
         elif self._still_requested(title, name, removal, has):
             return
         else:

@@ -157,6 +157,8 @@ class FakeWiki:
         self.parsed = []         # the titles parsed with categories_with
         self.saves = []          # the titles saved, in order
         self.broken_loads = 0    # this many load() calls fail
+        self.removals = {}       # talk title -> (time, revid) of the bot's last removal
+        self.removals_asked = []  # (user, since, phrase), each time
         self.loads = 0
 
     def add(self, *pages):
@@ -262,6 +264,11 @@ class FakeWiki:
         candidates = set(candidates)
         return {title: self.transclusions[title] & candidates for title in titles
                 if self.transclusions.get(title, set()) & candidates}
+
+    def removals_since(self, user, since, phrase):
+        self.removals_asked.append((user, since, phrase))
+        return {title: (when, revid) for title, (when, revid) in self.removals.items()
+                if when >= since}
 
     def categories_with(self, title, text):
         """As MediaWiki would categorise the talk page: [[Category:...]]

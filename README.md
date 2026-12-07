@@ -203,6 +203,8 @@ in the local report:
 - after the bot's change the talk page would still be in a request category;
 - the page in the category isn't a talk page (the request is on the article
   itself, where the bot doesn't edit);
+- the bot already took a request off the talk page in the last six months,
+  and it's back (see [Safeguards](#safeguards));
 - a subcategory without "infobox" in its name (not followed);
 - any error, such as a failed save.
 
@@ -529,6 +531,12 @@ run.
   `--namespace` (such as `119` for Draft talk) is for dry runs only.
 - **Checked with MediaWiki before every save** (see above).
 - **Respects `{{bots}}` and `{{nobots}}`.**
+- **No edit wars.** At the start of each run the bot reads its own
+  contributions (`User:ZackBot`'s, for a dry run) for the last 183 days,
+  `--repeat-days N`, and notes the talk pages it took this task's request
+  off. If a request is back on one of them, someone has put it back, so the
+  bot doesn't take it off again: the page goes to manual review, with a
+  link to the bot's earlier edit. `--repeat-days 0` turns this off.
 - **Emergency stop.** A live run checks
   [User:ZackBot/Run](https://en.wikipedia.org/wiki/User:ZackBot/Run), or
   `--run-page`, before it starts, before every edit and with every progress
@@ -721,6 +729,7 @@ Options for `run`:
 | `--progress-minutes N` | How often a live run updates the report page as it goes. Default: 30. `0`: only at the start, after the walk, and at the end. |
 | `--brfa TITLE` | The bot approval linked from every edit summary. `""` leaves the link out. |
 | `--edit-log TITLE` | In a live run, add a line for each edit, `# [[Special:Diff/N]] - [[Article]]/[[Talk:Article]]`, to the end of this page, for a BRFA trial (see [BRFA trials and the edit log](#brfa-trials-and-the-edit-log)). |
+| `--repeat-days N` | Leave a talk page to a human, rather than take a request off it again, if the bot took this task's request off it in the last N days. Default: 183 (about six months); `0`: no such check. |
 | `--strict` | `imagesweep`: events always go to review, and a biography's photo must be its subject's Wikidata image (see [Strict mode](#strict-mode---strict)). Off unless given. |
 | `--shuffle` | Go through the pages in a random order, so a run limited by `--max-edits` or `--limit` takes them from across the tree. The local report gives the seed. |
 | `--seed N` | The seed for `--shuffle`, to go through the pages in the same order as an earlier run. |

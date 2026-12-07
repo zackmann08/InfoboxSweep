@@ -131,6 +131,11 @@ def _build_parser(task: Task = INFOBOX) -> argparse.ArgumentParser:
                      help='in a live run, add a line for each edit to the end of this page, '
                           'such as "User:ZackBot/BRFA Log", for a BRFA trial: '
                           '"# [[Special:Diff/N]] - [[Article]]/[[Talk:Article]]"')
+    run.add_argument('--repeat-days', type=int, default=183, metavar='N',
+                     help='leave a talk page to a human, rather than take a request off it '
+                          'again, if the bot took one off it in the last N days, so as not to '
+                          'edit-war with whoever put it back (default: 183, about 6 months; '
+                          '0: no such check)')
     run.add_argument('--strict', action='store_true',
                      help='imagesweep: leave more to a human.  An event\'s photograph (a title '
                           'starting with a year) always goes to review, and a biography\'s '
@@ -282,7 +287,7 @@ def _run(args: argparse.Namespace, wiki: Any, task: Task) -> int:
         summary_suffix=args.summary_suffix, out_dir=args.out_dir,
         exclude=tuple(args.exclude_category), edit_log=args.edit_log or None,
         log_section=args.log_section or None, shuffle=args.shuffle, seed=args.seed,
-        strict=args.strict)
+        strict=args.strict, repeat_days=args.repeat_days)
     bot = Bot(wiki, options)
     report = bot.run()
     verb = 'Changed' if report.live else 'Would change'
