@@ -158,6 +158,7 @@ class FakeWiki:
         self.saves = []          # the titles saved, in order
         self.broken_loads = 0    # this many load() calls fail
         self.removals = {}       # talk title -> (time, revid) of the bot's last removal
+        self.wikidata_down = False   # wikidata_images fails, as when Wikidata is lagged
         self.removals_asked = []  # (user, since, phrase), each time
         self.loads = 0
 
@@ -233,6 +234,9 @@ class FakeWiki:
 
     def wikidata_images(self, items):
         self.asked_wikidata.append(list(items))
+        if self.wikidata_down:
+            from infoboxsweep.wiki import WikidataUnavailable
+            raise WikidataUnavailable('MaxlagTimeoutError: Maximum retries attempted')
         self.humans.update(item for item in items if item in self.human_items)
         return {item: set(self.wikidata.get(item, ())) for item in items}
 

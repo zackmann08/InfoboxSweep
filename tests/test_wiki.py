@@ -245,7 +245,8 @@ def test_wikidata_images():
     assert Wiki(site).wikidata_images(['Q1', 'Q2']) == {
         'Q1': {'File:Vivienne Anderson.jpg'}, 'Q2': set()}
     [(_, params)] = repo.calls
-    assert params == {'action': 'wbgetentities', 'props': 'claims', 'ids': 'Q1|Q2'}
+    assert params == {'action': 'wbgetentities', 'props': 'claims', 'ids': 'Q1|Q2',
+                      'maxlag': 300}
 
 
 def test_wikidata_humans():
@@ -284,3 +285,29 @@ def test_removals_since():
     assert first['list'] == 'usercontribs' and first['ucuser'] == 'ZackBot'
     assert first['ucnamespace'] == 1 and first['ucend'] == '2026-06-01T00:00:00Z'
     assert second['uccontinue'] == '20261001|2'
+
+
+def test_wikidata_reads_wait_only_for_bad_lag():
+    from infoboxsweep.wiki import WIKIDATA_MAXLAG
+    repo = StubSite()
+    repo.responses = [{'entities': {}}]
+    site = StubSite()
+    site.data_repository = lambda: repo
+    Wiki(site).wikidata_images(['Q1'])
+    [(_, params)] = repo.calls
+    assert params['maxlag'] == WIKIDATA_MAXLAG == 300
+
+
+@pytest.mark.parametrize('error', ['MaxlagTimeoutError', 'ServerError', 'ApiTimeoutError'])
+def test_wikidata_unavailable(error):
+    import pywikibot
+
+    from infoboxsweep.wiki import WikidataUnavailable
+
+    class Down:
+        def submit(self):
+            raise getattr(pywikibot.exceptions, error)('lagged')
+    site = StubSite()
+    site.data_repository = lambda: type('Repo', (), {'simple_request': lambda self, **p: Down()})()
+    with pytest.raises(WikidataUnavailable, match='lagged'):
+        Wiki(site).wikidata_images(['Q1'])

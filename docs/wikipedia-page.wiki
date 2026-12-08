@@ -146,7 +146,7 @@ The bot never guesses. These pages are listed on the report page for a human:
 * for photographs: a PNG or GIF lead image, a picture beside an image-less infobox, a biography photo that doesn't name the person or shows a thing, a request for something in particular, or a request for a free photo when the lead photo is non-free;
 * any error, such as a failed save.
 
-These pages are '''skipped''' without being listed: talk pages that are gone or are redirects, talk pages that exclude the bot with {{tl|bots}} or {{tl|nobots}}, and talk pages that no longer ask (they were fixed after the category listing was made). Articles that don't have what was asked for are simply counted, and their requests stay.
+These pages are '''skipped''' without being listed: talk pages that are gone or are redirects, talk pages that exclude the bot with {{tl|bots}} or {{tl|nobots}}, talk pages that no longer ask (they were fixed after the category listing was made), and, for photographs, pages checked while Wikidata was too lagged to read (they are tried again on the next run). Articles that don't have what was asked for are simply counted, and their requests stay.
 
 == Report pages ==
 Each task keeps its own report page: [[User:ZackBot/InfoboxReport]] and [[User:ZackBot/ImageReport]].

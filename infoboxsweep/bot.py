@@ -34,7 +34,7 @@ from .report import Edit, Report, unified_diff
 from .request import Removal, remove_requests, topics_of
 from .tasks import INFOBOX, Task
 from .tree import Tree, walk
-from .wiki import BATCH, Wiki, WikiPage
+from .wiki import BATCH, Wiki, WikidataUnavailable, WikiPage
 from .wikireport import (
     add_to_section,
     mark_interrupted,
@@ -338,6 +338,14 @@ class Bot:
             articles = [article for _, article in pairs
                         if article.exists() and not article.isRedirectPage()]
             verdicts = self.task.check(self.wiki, articles, self.request_names) if articles else {}
+        except WikidataUnavailable as error:
+            # Not the pages' fault, and nothing to review: without Wikidata
+            # the bot can't be sure of them, so it leaves them to the next run.
+            log.warning('Wikidata unavailable for the batch starting %s: %s', titles[0], error)
+            for title in titles:
+                self.report.skip(title, 'Wikidata could not be read (lagged or down): left '
+                                        'for the next run')
+            return len(titles)
         except Exception as error:   # noqa: BLE001 - the next batch may do better
             log.exception('Could not load the batch starting %s', titles[0])
             for title in titles:

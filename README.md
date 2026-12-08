@@ -550,7 +550,10 @@ run.
   the example `user-config.py`). Pywikibot waits whenever Wikipedia's servers
   are lagged or Wikipedia rate-limits the bot.
 - **Errors.** An error on one page is logged and reported, and the run
-  carries on. The run stops after five failures in a row, or at the first
+  carries on. If Wikidata can't be read for a batch (its lag over 300
+  seconds, the `maxlag` the bot sends with its Wikidata reads instead of
+  Pywikibot's 30, or Wikidata down), that batch's pages are skipped, not
+  counted as errors, and left for the next run. The run stops after five failures in a row, or at the first
   error every save would hit (the bot blocked, the wiki read-only).
 - **Stopping cleanly.** `--stop-file PATH`, or SIGTERM from `toolforge jobs
   delete`, stops the run before its next page or edit, and it still reports

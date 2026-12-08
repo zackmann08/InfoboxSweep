@@ -23,6 +23,23 @@ log = logging.getLogger('infoboxsweep')
 BATCH = 50
 TEMPLATE_NS = 10
 CATEGORY_NS = 14
+# The maxlag sent with Wikidata reads, in seconds.  Pywikibot sends 30 with
+# every read; Wikidata's lag (which counts its query service's too) is
+# often over that for hours, and Pywikibot then waits and retries 15 times,
+# ever longer, before giving up on the batch.  Reading a few items puts no
+# load on a lagged database worth waiting for, so the bot waits only when
+# Wikidata is badly behind.
+WIKIDATA_MAXLAG = 300
+
+
+# The API timing out is ApiTimeoutError from Pywikibot 11.5, TimeoutError before.
+_WIKIDATA_DOWN = (pywikibot.exceptions.MaxlagTimeoutError, pywikibot.exceptions.ServerError,
+                  getattr(pywikibot.exceptions, 'ApiTimeoutError', None)
+                  or pywikibot.exceptions.TimeoutError)
+
+
+class WikidataUnavailable(Exception):
+    """Wikidata couldn't be read: lagged, or down."""
 
 
 class WikiPage(Protocol):
@@ -197,8 +214,13 @@ class Wiki:
         repo = self.site.data_repository()
         found: dict[str, set[str]] = {}
         for start in range(0, len(items), BATCH):
-            data = repo.simple_request(action='wbgetentities', props='claims',
-                                       ids='|'.join(items[start:start + BATCH])).submit()
+            try:
+                data = repo.simple_request(
+                    action='wbgetentities', props='claims',
+                    ids='|'.join(items[start:start + BATCH]),
+                    maxlag=WIKIDATA_MAXLAG).submit()
+            except _WIKIDATA_DOWN as error:
+                raise WikidataUnavailable(f'{type(error).__name__}: {error}') from error
             for item, entity in data.get('entities', {}).items():
                 names = set()
                 for claim in entity.get('claims', {}).get('P18', []):

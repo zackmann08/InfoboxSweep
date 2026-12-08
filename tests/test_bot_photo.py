@@ -496,3 +496,19 @@ def test_the_review_page_shows_thumbnails(tmp_path):
     assert ('| [[:Talk:2019 West Pokot landslide]] || [[2019 West Pokot landslide]] || '
             '[[File:Landslide in Cusco, Peru - 2018.jpg|80px]] || ') in text
     assert '[[:File:Vib-Rola rear.jpg|non-free image]]' in text   # non-free: a link
+
+
+def test_wikidata_lagged_leaves_the_batch_for_the_next_run(tmp_path):
+    # Wikidata too lagged to read: no errors, nothing to review and no
+    # edits; the pages are skipped, and the next run tries them again.
+    wiki = photo_wiki()
+    wiki.photo('Statehouse', 'File:Ohio Statehouse.jpg', item='Q1')
+    wiki.wikidata_down = True
+    _, report = run(wiki, tmp_path, live=True)
+    assert report.edits == [] and report.errors == []
+    assert not [title for title in wiki.saves if title.startswith('Talk:')]
+    assert not [title for title, _, _ in report.reviews if title.startswith('Talk:')]
+    skipped = dict(report.skipped)
+    assert skipped['Talk:Statehouse'] == ('Wikidata could not be read (lagged or down): left '
+                                          'for the next run')
+    assert report.stopped is None
