@@ -302,8 +302,9 @@ def test_check_a_biography_whose_photo_does_not_name_its_subject(monkeypatch, ca
     out = capsys.readouterr().out
     assert out.endswith('Talk:Francisco Almenar: request found, but left for a human: the '
                         'article is a biography, but its lead image, [[:File:Pabellón del '
-                        'Automóvil.jpg]], is by its file name or caption of something else, '
-                        'not Francisco Almenar: is it a photograph of Francisco Almenar?\n')
+                        'Automóvil.jpg]], is by its file name, caption or categories of '
+                        'something else, not Francisco Almenar: is it a photograph of '
+                        'Francisco Almenar?\n')
 
 
 def test_check_strict(monkeypatch, capsys):

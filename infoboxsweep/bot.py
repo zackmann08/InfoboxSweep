@@ -459,7 +459,7 @@ class Bot:
         return subject_doubt(article.title(), found.image, lead_section(article.text),
                              talk_text=talk.text, request_names=self.request_names,
                              human=found.human, wikidata_image=found.wikidata_image,
-                             strict=self.options.strict)
+                             strict=self.options.strict, categories=found.categories)
 
     def _redirected(self, talk: WikiPage, article: WikiPage) -> None:
         """The article is a redirect: there's no article to have an infobox

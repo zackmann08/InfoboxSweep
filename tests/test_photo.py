@@ -421,3 +421,41 @@ def test_a_cartoon_by_its_category_is_no_photograph():
     assert not_a_photo_category(['PD US', 'Political cartoons of Ireland']) == (
         'Political cartoons of Ireland')
     assert not_a_photo_category(['Cartoonists from Ireland']) is None
+
+
+SINCLAIR = """[[File:Jamaica at the Colonial and Indian Exhibition, London, 1886.jpg|thumb|
+''Jamaica at the Colonial and Indian Exhibition, London, 1886'', by C. Washington Eves which
+reprinted Sinclair and Fyfe's report on the Jamaican exhibits.]]
+'''Augustus Constantine Sinclair''' (c. 1834 – 27 January 1891) was a Jamaican printer.
+"""
+SINCLAIR_FILE = 'File:Jamaica at the Colonial and Indian Exhibition, London, 1886.jpg'
+
+
+def test_a_book_by_the_subject_is_not_of_them():
+    # "at" comes before his name, so isn't where he is: the caption is about
+    # his and another's report.
+    from infoboxsweep.photo import doubt_about_subject
+    assert 'of something else' in doubt_about_subject(
+        'Augustus Constantine Sinclair', SINCLAIR_FILE, SINCLAIR, wikidata_image=False)
+
+
+def test_a_book_cover_by_its_category():
+    from infoboxsweep.photo import doubt_about_subject, thing_category
+    lead = f'[[{SINCLAIR_FILE}|thumb|Augustus Sinclair]]'
+    assert thing_category(['PD Old', '1886 book covers']) == '1886 book covers'
+    assert thing_category(['Portrait paintings of men', 'Augustus Sinclair']) is None
+    assert doubt_about_subject('Augustus Constantine Sinclair', SINCLAIR_FILE, lead, True) is None
+    assert 'of something else' in doubt_about_subject(
+        'Augustus Constantine Sinclair', SINCLAIR_FILE, lead, True,
+        categories=['1886 book covers'])
+
+
+@pytest.mark.parametrize('caption, thing', [
+    ("Sinclair and Fyfe's report", True),
+    ("Sinclair & L. R. Fyfe's handbook", True),
+    ('Augustus Sinclair at the Colonial and Indian Exhibition', False),
+])
+def test_joint_possessives_and_where(caption, thing):
+    from infoboxsweep.photo import shows_a_thing
+    lead = f'[[File:X.jpg|thumb|{caption}]]'
+    assert shows_a_thing('Augustus Constantine Sinclair', 'File:X.jpg', lead) is thing

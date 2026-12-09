@@ -299,7 +299,17 @@ Maróti's "Géza Maróti's plan of Atlantis mock-up" or "Mary Davys' comedy"
 likeness of theirs), or *by* them, as in Jean Combaz's "Église Sainte-Suzanne
 in Schaerbeek, designed by Combaz" (but not a self-portrait). Thing-words
 count in the languages files are often named in too: *église*, *Kirche*,
-*palazzo*, *Grab*, *château* … Such a picture goes to review as "of
+*palazzo*, *Grab*, *château* … So do their writings (a report, handbook,
+pamphlet, catalogue), and the possessive counts for two names together:
+Augustus Constantine Sinclair's lead image is captioned "… which reprinted
+Sinclair and Fyfe's report". An "at" or "in" only says where the subject is
+when it comes after their name ("Joseph Osmundson at the National Book
+Awards"); before it ("Jamaica at the Colonial and Indian Exhibition … Sinclair
+and Fyfe's report") the whole caption counts. And the file's Commons
+categories count for a biography: a file in a category of book covers, title
+pages, posters, album covers, buildings, churches, graves, statues,
+monuments, memorials, plaques, sculptures, stamps or coins ("1886 book
+covers") isn't of the person. Such a picture goes to review as "of
 something else". One exception for pictures that don't name them: the photo
 is the subject's if it's their Wikidata item's image (P18), whatever it's
 called, which covers names in other scripts and photos of events. That

@@ -119,8 +119,10 @@ def check_photos(wiki: Wiki, articles: list[WikiPage],
         if lead is not None:
             # The image is known even where it isn't a photograph, for the
             # review page's thumbnail; and whether the subject is a person.
+            info = files.get(lead.file)
             verdict = replace(verdict, image=lead.file, free=lead.free,
-                              human=lead.item in getattr(wiki, 'humans', set()))
+                              human=lead.item in getattr(wiki, 'humans', set()),
+                              categories=info.categories if info else ())
         found[title] = verdict
     return found
 
