@@ -78,6 +78,7 @@ class Verdict:
     wikidata_image: bool = False   # for a photograph: it's the subject's Wikidata image
     human: bool = False         # for a photograph: Wikidata says the subject is a person
     categories: tuple[str, ...] = ()   # for a photograph: the file's (Commons) categories
+    description: str = ''       # for a photograph: the file's (Commons) description
 
 
 def lead_section(text: str) -> str:

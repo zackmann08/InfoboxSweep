@@ -122,7 +122,8 @@ def check_photos(wiki: Wiki, articles: list[WikiPage],
             info = files.get(lead.file)
             verdict = replace(verdict, image=lead.file, free=lead.free,
                               human=lead.item in getattr(wiki, 'humans', set()),
-                              categories=info.categories if info else ())
+                              categories=info.categories if info else (),
+                              description=info.description if info else '')
         found[title] = verdict
     return found
 

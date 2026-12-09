@@ -6,7 +6,9 @@ Pages are Pywikibot Page objects; the WikiPage protocol lists the parts of
 them the bot relies on.
 """
 
+import html
 import logging
+import re
 from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -36,6 +38,14 @@ WIKIDATA_MAXLAG = 300
 _WIKIDATA_DOWN = (pywikibot.exceptions.MaxlagTimeoutError, pywikibot.exceptions.ServerError,
                   getattr(pywikibot.exceptions, 'ApiTimeoutError', None)
                   or pywikibot.exceptions.TimeoutError)
+
+
+def _plain_text(value: object) -> str:
+    """Extended metadata's HTML as plain text: without its tags, and its
+    entities read; a description in several languages comes as one."""
+    if not isinstance(value, str):
+        return ''
+    return ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', value)).split())
 
 
 class WikidataUnavailable(Exception):
@@ -241,13 +251,16 @@ class Wiki:
         for a file there, by the file's extended metadata."""
         found: dict[str, FileInfo] = {}
         for page in self._query_pages(files, prop='imageinfo', iiprop='mime|size|extmetadata',
-                                      iiextmetadatafilter='Categories'):
+                                      iiextmetadatafilter='Categories|ImageDescription'):
             for info in page.get('imageinfo', [])[:1]:
-                categories = info.get('extmetadata', {}).get('Categories', {}).get('value', '')
+                meta = info.get('extmetadata', {})
+                categories = meta.get('Categories', {}).get('value', '')
+                description = meta.get('ImageDescription', {}).get('value', '')
                 found[page['title']] = FileInfo(
                     str(info.get('mime', '')), int(info.get('width', 0)),
                     int(info.get('height', 0)),
-                    tuple(c for c in str(categories).split('|') if c))
+                    tuple(c for c in str(categories).split('|') if c),
+                    _plain_text(description))
         return found
 
     def removals_since(self, user: str, since: datetime,

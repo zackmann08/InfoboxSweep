@@ -459,3 +459,28 @@ def test_joint_possessives_and_where(caption, thing):
     from infoboxsweep.photo import shows_a_thing
     lead = f'[[File:X.jpg|thumb|{caption}]]'
     assert shows_a_thing('Augustus Constantine Sinclair', 'File:X.jpg', lead) is thing
+
+
+NEWPORT = """[[File:George Newport00.jpg|thumb|{{center|Plate from "On the Impregnation of the Ovum
+in the Amphibia"}}]]
+'''George Newport''' FRS (4 February 1803 – 7 April 1854) was an English entomologist.
+"""
+
+
+def test_a_plate_from_the_subjects_paper_is_not_of_them():
+    from infoboxsweep.photo import doubt_about_subject
+    assert 'of something else' in doubt_about_subject(
+        'George Newport', 'File:George Newport00.jpg', NEWPORT, wikidata_image=False)
+
+
+@pytest.mark.parametrize('description, thing', [
+    ('"On the Impregnation of the Ovum in the Amphibia" by George Newport', True),
+    ('George Newport, portrait by Joe Bloggs', False),
+    ('Self-portrait by George Newport', False),
+    ('', False),
+])
+def test_the_commons_description_says_its_by_the_subject(description, thing):
+    from infoboxsweep.photo import shows_a_thing
+    lead = '[[File:George Newport00.jpg|thumb]]'
+    assert shows_a_thing('George Newport', 'File:George Newport00.jpg', lead,
+                         description=description) is thing

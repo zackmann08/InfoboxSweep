@@ -419,7 +419,7 @@ def test_a_biography_whose_photo_does_not_name_its_subject(tmp_path):
     [(title, article, why)] = report.reviews
     # Its caption names a theater: it's of something else.
     assert why == ('the article is a biography, but its lead image, [[:File:Pabellón del '
-                   'Automóvil.jpg]], is by its file name, caption or categories of something '
+                   'Automóvil.jpg]], is by its file name, caption or Commons page of something '
                    'else, not Francisco Almenar: is it a photograph of Francisco Almenar?')
 
 

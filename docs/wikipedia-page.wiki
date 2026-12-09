@@ -122,6 +122,7 @@ If the talk page marks the article as a biography, with {{tl|WikiProject Biograp
 * Thing-words are also recognised in the languages file names are often in, such as ''église'', ''Kirche'', ''palazzo'', ''château'' and ''Grab'' (grave). Words that only say where the person is ("Joseph Osmundson ''at'' the National Book Awards") are ignored, as are words that are part of the person's own name (Arthur Church). An "at" or "in" only counts this way when it comes after the person's name.
 * The person's writings count as things too (a report, handbook or catalogue), including one by two people: ''[[Augustus Constantine Sinclair]]'''s lead image is captioned "… which reprinted Sinclair and Fyfe's report".
 * The file's Commons categories are checked as well. A file in a category of book covers, title pages, posters, album covers, buildings, churches, graves, statues, monuments, plaques, sculptures, stamps or coins isn't of the person. Sinclair's is in "1886 book covers".
+* So is the file's description on Commons: if it says the picture is ''by'' the person, it's their work. ''[[George Newport]]'''s lead image is described as "'On the Impregnation of the Ovum in the Amphibia' by George Newport", and captioned "Plate from …". Plates, figures and specimens count as things too.
 * If the photo doesn't name the person but is their '''Wikidata image''' ([[d:Property:P18|P18]]), it counts. This covers names in other scripts. It never rescues a picture of a thing.
 
 === Free or non-free ===

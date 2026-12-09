@@ -262,7 +262,7 @@ def _check(args: argparse.Namespace, wiki: Any, task: Task) -> int:
     doubt = subject_doubt(
         name, found.image, lead_section(article.text), talk_text=talk.text,
         request_names=names, human=found.human, wikidata_image=found.wikidata_image,
-        strict=args.strict, categories=found.categories,
+        strict=args.strict, categories=found.categories, description=found.description,
     ) if (not redirect and task.subject_named and found.found and found.image) else None
     if doubt:
         print(f'{talk.title()}: request found, but left for a human: {doubt}')

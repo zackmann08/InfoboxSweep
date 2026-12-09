@@ -201,14 +201,27 @@ def test_file_info():
         {'title': 'File:Yuta Shimozawa2.jpg', 'imagerepository': 'shared',
          'imageinfo': [{'mime': 'image/jpeg', 'width': 1108, 'height': 1650, 'extmetadata': {
              'Categories': {'value': 'CC-Zero|PD signature|Signatures of people from Japan'}}}]},
+        {'title': 'File:George Newport00.jpg', 'imagerepository': 'shared',
+         'imageinfo': [{'mime': 'image/jpeg', 'width': 651, 'height': 899, 'extmetadata': {
+             'ImageDescription': {'value': '<div class="description en">&quot;On the '
+                                           'Impregnation&quot;\n by <a>George Newport</a></div>'},
+             'Categories': {'value': 7}}}]},
+        {'title': 'File:Odd.jpg', 'imagerepository': 'shared',
+         'imageinfo': [{'mime': 'image/jpeg', 'width': 1, 'height': 1, 'extmetadata': {
+             'ImageDescription': {'value': {'en': 'odd'}}}}]},
         {'title': 'File:Gone.jpg', 'missing': True}]}}]
-    assert Wiki(site).file_info(['File:A.jpg', 'File:Yuta Shimozawa2.jpg', 'File:Gone.jpg']) == {
+    found = Wiki(site).file_info(['File:A.jpg', 'File:Yuta Shimozawa2.jpg',
+                                  'File:George Newport00.jpg', 'File:Gone.jpg'])
+    assert found.pop('File:Odd.jpg').description == ''
+    assert found.pop('File:George Newport00.jpg') == FileInfo(
+        'image/jpeg', 651, 899, ('7',), '"On the Impregnation" by George Newport')
+    assert found == {
         'File:A.jpg': FileInfo('image/jpeg', 3000, 2000),
         'File:Yuta Shimozawa2.jpg': FileInfo('image/jpeg', 1108, 1650, (
             'CC-Zero', 'PD signature', 'Signatures of people from Japan'))}
     [(_, params)] = site.calls
     assert params['prop'] == 'imageinfo' and params['iiprop'] == 'mime|size|extmetadata'
-    assert params['iiextmetadatafilter'] == 'Categories'
+    assert params['iiextmetadatafilter'] == 'Categories|ImageDescription'
 
 
 def test_redirect_targets():

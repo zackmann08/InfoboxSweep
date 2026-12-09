@@ -98,6 +98,7 @@ class FileInfo:
     width: int
     height: int
     categories: tuple[str, ...] = ()   # the file's categories, Commons's for a file there
+    description: str = ''              # its description, plain text, Commons's for a file there
 
 
 # Commons categories that say a file isn't a photograph: a signature
@@ -341,6 +342,9 @@ THING_WORDS = frozenset({
     # Their writings: "... which reprinted Sinclair and Fyfe's report".
     'report', 'reports', 'handbook', 'pamphlet', 'frontispiece', 'catalogue', 'catalog',
     'magazine', 'journal', 'newspaper', 'edition',
+    # A scientist's figures: George Newport's lead image is a "Plate from 'On
+    # the Impregnation of the Ovum in the Amphibia'".
+    'plate', 'plates', 'figure', 'figures', 'fig', 'specimen', 'specimens', 'diagram',
     # The same in the languages files are often named in: Jean Combaz's lead
     # image is File:Eglise Sainte-Suzanne de Schaerbeek.JPG.
     'eglise', 'iglesia', 'chiesa', 'kirche', 'kerk', 'igreja', 'kosciol', 'kostel',
@@ -360,22 +364,36 @@ PORTRAIT_WORDS = frozenset({'portrait', 'official', 'photo', 'photograph', 'pict
 _WHERE_RE = re.compile(r' (?:at|in|with|during|speaking|visiting|attending|outside) ')
 
 
+def _bare(text: str) -> str:
+    """text in lower case, without accents, punctuation kept."""
+    decomposed = unicodedata.normalize('NFKD', text)
+    return ''.join(c for c in decomposed if not unicodedata.combining(c)).lower()
+
+
+def by_subject(text: str, title: str) -> bool:
+    """Whether a text says the picture is by the subject, as in "Église
+    Sainte-Suzanne in Schaerbeek, designed by Combaz", or George Newport's
+    Commons description, "'On the Impregnation of the Ovum in the Amphibia'
+    by George Newport": their work, wherever it is.  A self-portrait is by
+    them and of them."""
+    bare = _bare(text)
+    if re.search(r'\bself\W?portrait|autoportrait|selbstbildnis', bare):
+        return False
+    return any(re.search(rf'\bby\s+(?:[\w.]+\s+){{0,3}}?{re.escape(word)}\b', bare)
+               for word in name_words(title))
+
+
 def _possessive(text: str, title: str) -> str | None:
     """What a text says is the subject's, in the possessive: "Géza Maróti's
     plan of Atlantis mock-up" gives "plan", a picture of something of theirs,
     not of them; or "by", for something by them ("designed by Combaz"); or
     None, as for "Peter Strzok's official portrait" or "Self-portrait by
     Rembrandt"."""
-    decomposed = unicodedata.normalize('NFKD', text)
-    bare = ''.join(c for c in decomposed if not unicodedata.combining(c)).lower()
+    bare = _bare(text)
     what = _what(bare, title)
-    selfportrait = re.search(r'\bself\W?portrait|autoportrait|selbstbildnis', bare)
+    if by_subject(bare, title):
+        return 'by'
     for word in name_words(title):
-        # By them, as in "Église Sainte-Suzanne in Schaerbeek, designed by
-        # Combaz": their work, wherever it is.
-        if not selfportrait and re.search(rf'\bby\s+(?:[\w.]+\s+){{0,3}}?{re.escape(word)}\b',
-                                          bare):
-            return 'by'
         # "Sinclair's report", or theirs and another's: "Sinclair and Fyfe's report".
         joint = r'(?:\s+(?:and|&)\s+(?:[\w.]+\s+){0,2}?[\w.]+)?'
         for match in re.finditer(rf'\b{re.escape(word)}{joint}[\'’]s?\s+([a-z0-9]+)', what):
@@ -431,11 +449,12 @@ def thing_category(categories: Iterable[str]) -> str | None:
 
 
 def shows_a_thing(title: str, file: str, lead_text: str,
-                  categories: Iterable[str] = ()) -> bool:
+                  categories: Iterable[str] = (), description: str = '') -> bool:
     """Whether the image file's name, caption or Commons categories say it's
     of a thing: a library, a grave, a statue ... (THING_WORDS), not where
-    someone is ("at the National Book Awards")."""
-    if thing_category(categories):
+    someone is ("at the National Book Awards"); or its description on
+    Commons says it's by the subject."""
+    if thing_category(categories) or by_subject(description, title):
         return True
     if any(_things(plain, title) for plain in _texts(file, lead_text)):
         return True
@@ -450,7 +469,8 @@ def is_event(title: str) -> bool:
 
 
 def strict_doubt(title: str, file: str, lead_text: str, *, biography: bool,
-                 wikidata_image: bool, categories: Iterable[str] = ()) -> str | None:
+                 wikidata_image: bool, categories: Iterable[str] = (),
+                 description: str = '') -> str | None:
     """Why, in strict mode, a lead photograph may not be of the subject, or
     None if it surely is.  An event's photograph is of somewhere, or of
     something like it, as often as of it.  A biography's must be the
@@ -462,9 +482,9 @@ def strict_doubt(title: str, file: str, lead_text: str, *, biography: bool,
     if not biography:
         return None
     subject = re.sub(r'\s*\([^)]*\)\s*$', '', title)
-    if shows_a_thing(title, file, lead_text, categories):
+    if shows_a_thing(title, file, lead_text, categories, description):
         return (f'the article is a biography, but its lead image, {link}, is by its file name, '
-                f'caption or categories of something else, not {subject}: is it a photograph of '
+                f'caption or Commons page of something else, not {subject}: is it a photograph of '
                 f'{subject}?')
     if not wikidata_image:
         return (f'the article is a biography, and its lead image, {link}, isn\'t '
@@ -473,7 +493,8 @@ def strict_doubt(title: str, file: str, lead_text: str, *, biography: bool,
 
 
 def doubt_about_subject(title: str, file: str, lead_text: str,
-                        wikidata_image: bool, categories: Iterable[str] = ()) -> str | None:
+                        wikidata_image: bool, categories: Iterable[str] = (),
+                        description: str = '') -> str | None:
     """Why a biography's lead image, file, may not be of its subject, or
     None if it looks to be: its name or caption says it's of a thing (a
     library named after them, their grave), whatever Wikidata says, as an
@@ -482,9 +503,9 @@ def doubt_about_subject(title: str, file: str, lead_text: str,
     image."""
     subject = re.sub(r'\s*\([^)]*\)\s*$', '', title)
     link = f'[[:{file}]]'
-    if shows_a_thing(title, file, lead_text, categories):
+    if shows_a_thing(title, file, lead_text, categories, description):
         return (f'the article is a biography, but its lead image, {link}, is by its file name, '
-                f'caption or categories of something else, not {subject}: is it a photograph of '
+                f'caption or Commons page of something else, not {subject}: is it a photograph of '
                 f'{subject}?')
     if not wikidata_image and not names_subject(title, file, lead_text):
         return (f'the article is a biography, but its lead image, {link}, doesn\'t name '
@@ -513,14 +534,17 @@ def names_subject(title: str, file: str, lead_text: str) -> bool:
 
 def subject_doubt(title: str, file: str, lead_text: str, *, talk_text: str,
                   request_names: Iterable[str], human: bool, wikidata_image: bool,
-                  strict: bool, categories: Iterable[str] = ()) -> str | None:
+                  strict: bool, categories: Iterable[str] = (),
+                  description: str = '') -> str | None:
     """Why an article's lead photograph, file, may not be of its subject, or
     None: by the talk page's say if it's a biography (see doubt_about_subject),
     or, strict, also by Wikidata's (human), and stricter (see strict_doubt)."""
     biography = is_biography(talk_text, request_names)
     if strict:
         return strict_doubt(title, file, lead_text, biography=biography or human,
-                            wikidata_image=wikidata_image, categories=categories)
+                            wikidata_image=wikidata_image, categories=categories,
+                            description=description)
     if biography:
-        return doubt_about_subject(title, file, lead_text, wikidata_image, categories)
+        return doubt_about_subject(title, file, lead_text, wikidata_image, categories,
+                                   description)
     return None

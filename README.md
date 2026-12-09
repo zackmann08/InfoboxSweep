@@ -309,7 +309,10 @@ and Fyfe's report") the whole caption counts. And the file's Commons
 categories count for a biography: a file in a category of book covers, title
 pages, posters, album covers, buildings, churches, graves, statues,
 monuments, memorials, plaques, sculptures, stamps or coins ("1886 book
-covers") isn't of the person. Such a picture goes to review as "of
+covers") isn't of the person. Nor is a file whose Commons description says it's
+*by* them: George Newport's lead image is described as "'On the Impregnation
+of the Ovum in the Amphibia' by George Newport" (and captioned "Plate from
+…": plates, figures and specimens are things too). Such a picture goes to review as "of
 something else". One exception for pictures that don't name them: the photo
 is the subject's if it's their Wikidata item's image (P18), whatever it's
 called, which covers names in other scripts and photos of events. That
