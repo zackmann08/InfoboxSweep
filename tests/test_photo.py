@@ -484,3 +484,24 @@ def test_the_commons_description_says_its_by_the_subject(description, thing):
     lead = '[[File:George Newport00.jpg|thumb]]'
     assert shows_a_thing('George Newport', 'File:George Newport00.jpg', lead,
                          description=description) is thing
+
+
+@pytest.mark.parametrize('description, thing', [
+    ('Photograph taken by myself of Joe Phillips to replace the inaccurate one.', False),
+    ('Drawing by Joe Phillips', True),
+    ('A drawing by J. Phillips', True),
+    ('Captain Joe Phillips, a half-length portrait. It was commissioned in 1919 by Joe '
+     'Phillips, a descendant of the sitter.', False),
+])
+def test_by_the_subject_only_by_name_and_first_sentence(description, thing):
+    from infoboxsweep.photo import shows_a_thing
+    lead = '[[File:Joe Phillips 2.jpg|thumb]]'
+    assert shows_a_thing('Joe Phillips', 'File:Joe Phillips 2.jpg', lead,
+                         description=description) is thing
+
+
+def test_a_group_photo_at_a_hall_naming_no_one_is_not_a_thing():
+    from infoboxsweep.photo import shows_a_thing
+    file = ('File:Her Majesty Queen Elizabeth II and her Canadian Ministers at Rideau Hall '
+            '1 July 1967.jpg')
+    assert not shows_a_thing('Lawrence Pennell', file, f'[[{file}]]')

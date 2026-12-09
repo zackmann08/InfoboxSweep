@@ -309,8 +309,9 @@ and Fyfe's report") the whole caption counts. And the file's Commons
 categories count for a biography: a file in a category of book covers, title
 pages, posters, album covers, buildings, churches, graves, statues,
 monuments, memorials, plaques, sculptures, stamps or coins ("1886 book
-covers") isn't of the person. Nor is a file whose Commons description says it's
-*by* them: George Newport's lead image is described as "'On the Impregnation
+covers") isn't of the person. Nor is a file whose Commons description says, in
+its first sentence, it's *by* them (their name straight after "by", give or
+take initials: not "taken by myself of Joe Phillips"): George Newport's lead image is described as "'On the Impregnation
 of the Ovum in the Amphibia' by George Newport" (and captioned "Plate from
 …": plates, figures and specimens are things too). Such a picture goes to review as "of
 something else". One exception for pictures that don't name them: the photo

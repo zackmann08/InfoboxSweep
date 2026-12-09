@@ -159,3 +159,11 @@ def test_check_photos_asks_wikidata_once_a_batch():
     assert wiki.asked_wikidata == [['Q1', 'Q2', 'Q3', 'Q4']]
     # Named in the lead: whether it's also the item's image is noted.
     assert not found['Named'].wikidata_image and found['Vivienne'].wikidata_image
+
+
+def test_request_names_lists_a_shared_redirect_once():
+    from infoboxsweep.tasks import PHOTO
+    from tests.fakes import FakeWiki
+    wiki = FakeWiki()
+    wiki.photo_redirects = ['Image requested', 'Reqphoto']
+    assert PHOTO.request_names(wiki) == ['Photo requested', 'Image requested', 'Reqphoto']

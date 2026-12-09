@@ -379,8 +379,17 @@ def by_subject(text: str, title: str) -> bool:
     bare = _bare(text)
     if re.search(r'\bself\W?portrait|autoportrait|selbstbildnis', bare):
         return False
-    return any(re.search(rf'\bby\s+(?:[\w.]+\s+){{0,3}}?{re.escape(word)}\b', bare)
-               for word in name_words(title))
+    words = name_words(title)
+    for match in re.finditer(r'\bby\s+((?:[\w.]+\s*){1,4})', bare):
+        # "by Combaz", "by George Newport", "by J. Phillips": after "by",
+        # the name, with only the rest of a name, initials or particles
+        # before it, not "by myself of Joe Phillips".
+        for word in (w.strip('.') for w in match.group(1).split()):
+            if word in words:
+                return True
+            if word not in NAME_PARTICLES and len(word) > 2:
+                break
+    return False
 
 
 def _possessive(text: str, title: str) -> str | None:
@@ -414,11 +423,16 @@ def _what(text: str, title: str) -> str:
     what comes before, as the rest says where they are; otherwise all of
     it ("Jamaica at the Colonial and Indian Exhibition ... which reprinted
     Sinclair and Fyfe's report")."""
-    before = _WHERE_RE.split(f' {text} ', 1)[0]
+    parts = _WHERE_RE.split(f' {text} ', 1)
     words = name_words(title)
-    if any(re.search(rf'\b{re.escape(word)}', before) for word in words):
-        return before
-    return text
+
+    def named(part: str) -> bool:
+        return any(re.search(rf'\b{re.escape(word)}', part) for word in words)
+    # Cut, unless the subject is named only after the "at": a group photo
+    # "... Canadian Ministers at Rideau Hall" names no one, and is cut.
+    if len(parts) == 2 and not named(parts[0]) and named(parts[1]):
+        return text
+    return parts[0]
 
 
 def _things(plain: str, title: str) -> set[str]:
@@ -448,13 +462,21 @@ def thing_category(categories: Iterable[str]) -> str | None:
     return None
 
 
+def _first_sentence(text: str) -> str:
+    """A Commons description's first sentence, which says what the file is:
+    the rest is often its history ("commissioned ... by William
+    Rutherfurd, a descendant of the sitter")."""
+    # Not at an initial: "A drawing by J. Phillips".
+    return re.split(r'(?<=[.!?])(?<!\b[A-Z]\.)\s+(?=[A-Z])', text.strip(), maxsplit=1)[0]
+
+
 def shows_a_thing(title: str, file: str, lead_text: str,
                   categories: Iterable[str] = (), description: str = '') -> bool:
     """Whether the image file's name, caption or Commons categories say it's
     of a thing: a library, a grave, a statue ... (THING_WORDS), not where
     someone is ("at the National Book Awards"); or its description on
     Commons says it's by the subject."""
-    if thing_category(categories) or by_subject(description, title):
+    if thing_category(categories) or by_subject(_first_sentence(description), title):
         return True
     if any(_things(plain, title) for plain in _texts(file, lead_text)):
         return True
